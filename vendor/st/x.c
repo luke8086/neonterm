@@ -98,9 +98,6 @@ typedef struct {
     Visual *vis;
     XSetWindowAttributes attrs;
     int scr;
-    int isfixed; /* is fixed geometry? */
-    int l, t; /* left and top offset */
-    int gm; /* geometry mask */
 } XWindow;
 
 /* Font structure */
@@ -132,7 +129,6 @@ static int xmakeglyphfontspecs(XftGlyphFontSpec *, const Glyph *, int, int, int)
 static void xdrawglyphfontspecs(const XftGlyphFontSpec *, Glyph, int, int, int);
 static void xdrawglyph(Glyph, int, int);
 static void xclear(int, int, int, int);
-static int xgeommasktogravity(int);
 static int ximopen(Display *);
 static void ximinstantiate(Display *, XPointer, XPointer);
 static void ximdestroy(XIM, XPointer, XPointer);
@@ -357,35 +353,9 @@ xhints(void)
     sizeh->base_width = 2 * borderpx;
     sizeh->min_height = win.ch + 2 * borderpx;
     sizeh->min_width = win.cw + 2 * borderpx;
-    if (xw.isfixed) {
-        sizeh->flags |= PMaxSize;
-        sizeh->min_width = sizeh->max_width = win.w;
-        sizeh->min_height = sizeh->max_height = win.h;
-    }
-    if (xw.gm & (XValue|YValue)) {
-        sizeh->flags |= USPosition | PWinGravity;
-        sizeh->x = xw.l;
-        sizeh->y = xw.t;
-        sizeh->win_gravity = xgeommasktogravity(xw.gm);
-    }
 
     XSetWMProperties(xw.dpy, xw.win, NULL, NULL, NULL, 0, sizeh, &wm, NULL);
     XFree(sizeh);
-}
-
-int
-xgeommasktogravity(int mask)
-{
-    switch (mask & (XNegative|YNegative)) {
-    case 0:
-        return NorthWestGravity;
-    case XNegative:
-        return NorthEastGravity;
-    case YNegative:
-        return SouthWestGravity;
-    }
-
-    return SouthEastGravity;
 }
 
 int
@@ -597,13 +567,8 @@ xinit(int cols, int rows)
     xw.cmap = XDefaultColormap(xw.dpy, xw.scr);
     xloadcols();
 
-    /* adjust fixed window geometry */
     win.w = 2 * borderpx + cols * win.cw;
     win.h = 2 * borderpx + rows * win.ch;
-    if (xw.gm & XNegative)
-        xw.l += DisplayWidth(xw.dpy, xw.scr) - win.w - 2;
-    if (xw.gm & YNegative)
-        xw.t += DisplayHeight(xw.dpy, xw.scr) - win.h - 2;
 
     /* Events */
     xw.attrs.background_pixel = dc.col[defaultbg].pixel;
@@ -616,12 +581,12 @@ xinit(int cols, int rows)
     root = XRootWindow(xw.dpy, xw.scr);
     if (!(opt_embed && (parent = strtol(opt_embed, NULL, 0))))
         parent = root;
-    xw.win = XCreateWindow(xw.dpy, root, xw.l, xw.t,
+    xw.win = XCreateWindow(xw.dpy, root, 0, 0,
             win.w, win.h, 0, XDefaultDepth(xw.dpy, xw.scr), InputOutput,
             xw.vis, CWBackPixel | CWBorderPixel | CWBitGravity
             | CWEventMask | CWColormap, &xw.attrs);
     if (parent != root)
-        XReparentWindow(xw.dpy, xw.win, parent, xw.l, xw.t);
+        XReparentWindow(xw.dpy, xw.win, parent, 0, 0);
 
     memset(&gcvalues, 0, sizeof(gcvalues));
     gcvalues.graphics_exposures = False;
@@ -1396,8 +1361,8 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-    xw.l = xw.t = 0;
-    xw.isfixed = False;
+    int cols = 80, rows = 25;
+
     xsetcursor(cursorshape);
 
     ARGBEGIN {
@@ -1410,13 +1375,6 @@ main(int argc, char *argv[])
         goto run;
     case 'f':
         opt_font = EARGF(usage());
-        break;
-    case 'g':
-        xw.gm = XParseGeometry(EARGF(usage()),
-                &xw.l, &xw.t, &cols, &rows);
-        break;
-    case 'i':
-        xw.isfixed = 1;
         break;
     case 'o':
         opt_io = EARGF(usage());
@@ -1437,8 +1395,6 @@ run:
 
     setlocale(LC_CTYPE, "");
     XSetLocaleModifiers("");
-    cols = MAX(cols, 1);
-    rows = MAX(rows, 1);
     tnew(cols, rows);
     xinit(cols, rows);
     xsetenv();
