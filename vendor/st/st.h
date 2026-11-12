@@ -1,4 +1,10 @@
-/* See LICENSE for license details. */
+/*
+ * SPDX-License-Identifier: GPL-3.0-only AND MIT
+ * Copyright (C) 2026 luke8086
+ * Modified for NeonTerm, originally from st (https://st.suckless.org),
+ * Copyright (C) the st authors, MIT license: see LICENSE.MIT.
+ * NeonTerm modifications are licensed under the GNU GPL v3: see LICENSE.
+ */
 
 #include <stdint.h>
 #include <sys/types.h>
@@ -36,22 +42,6 @@ enum glyph_attribute {
     ATTR_BOLD_FAINT = ATTR_BOLD | ATTR_FAINT,
 };
 
-enum selection_mode {
-    SEL_IDLE = 0,
-    SEL_EMPTY = 1,
-    SEL_READY = 2
-};
-
-enum selection_type {
-    SEL_REGULAR = 1,
-    SEL_RECTANGULAR = 2
-};
-
-enum selection_snap {
-    SNAP_WORD = 1,
-    SNAP_LINE = 2
-};
-
 typedef unsigned char uchar;
 typedef unsigned int uint;
 typedef unsigned long ulong;
@@ -82,7 +72,6 @@ void redraw(void);
 void draw(void);
 
 void printscreen(const Arg *);
-void printsel(const Arg *);
 void sendbreak(const Arg *);
 void toggleprinter(const Arg *);
 
@@ -98,27 +87,17 @@ void ttywrite(const char *, size_t, int);
 
 void resettitle(void);
 
-void selclear(void);
-void selinit(void);
-void selstart(int, int, int);
-void selextend(int, int, int, int);
-int selected(int, int);
-char *getsel(void);
-
 size_t utf8encode(Rune, char *);
 
 void *xmalloc(size_t);
 void *xrealloc(void *, size_t);
-char *xstrdup(const char *);
 
 /* config.h globals */
 extern char *utmp;
 extern char *scroll;
 extern char *stty_args;
 extern char *vtiden;
-extern wchar_t *worddelimiters;
 extern int allowaltscreen;
-extern int allowwindowops;
 extern char *termname;
 extern unsigned int tabspaces;
 extern unsigned int defaultfg;

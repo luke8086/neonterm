@@ -18,12 +18,10 @@ enum win_mode {
     MODE_BLINK       = 1 << 11,
     MODE_FBLINK      = 1 << 12,
     MODE_FOCUS       = 1 << 13,
-    MODE_BRCKTPASTE  = 1 << 16,
     MODE_NUMLOCK     = 1 << 17,
 };
 
 void xbell(void);
-void xclipcopy(void);
 void xdrawcursor(int, int, Glyph, int, int, Glyph);
 void xdrawline(Line, int, int, int);
 void xfinishdraw(void);
@@ -34,6 +32,5 @@ void xseticontitle(char *);
 void xsettitle(char *);
 int xsetcursor(int);
 void xsetmode(int, unsigned int);
-void xsetsel(char *);
 int xstartdraw(void);
 void xximspot(int, int);
