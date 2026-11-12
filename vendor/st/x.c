@@ -196,13 +196,11 @@ static int frclen = 0;
 static int frccap = 0;
 static double usedfontsize = 0;
 
-static char *opt_class = NULL;
 static char **opt_cmd  = NULL;
 static char *opt_embed = NULL;
 static char *opt_font  = NULL;
 static char *opt_io    = NULL;
 static char *opt_line  = NULL;
-static char *opt_name  = NULL;
 
 void
 numlock(const Arg *dummy)
@@ -345,8 +343,6 @@ xclear(int x1, int y1, int x2, int y2)
 void
 xhints(void)
 {
-    XClassHint class = {opt_name ? opt_name : termname,
-                        opt_class ? opt_class : termname};
     XWMHints wm = {.flags = InputHint, .input = 1};
     XSizeHints *sizeh;
 
@@ -373,8 +369,7 @@ xhints(void)
         sizeh->win_gravity = xgeommasktogravity(xw.gm);
     }
 
-    XSetWMProperties(xw.dpy, xw.win, NULL, NULL, NULL, 0, sizeh, &wm,
-            &class);
+    XSetWMProperties(xw.dpy, xw.win, NULL, NULL, NULL, 0, sizeh, &wm, NULL);
     XFree(sizeh);
 }
 
@@ -1409,9 +1404,6 @@ main(int argc, char *argv[])
     case 'a':
         allowaltscreen = 0;
         break;
-    case 'c':
-        opt_class = EARGF(usage());
-        break;
     case 'e':
         if (argc > 0)
             --argc, ++argv;
@@ -1431,9 +1423,6 @@ main(int argc, char *argv[])
         break;
     case 'l':
         opt_line = EARGF(usage());
-        break;
-    case 'n':
-        opt_name = EARGF(usage());
         break;
     case 'w':
         opt_embed = EARGF(usage());
