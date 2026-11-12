@@ -1,3 +1,9 @@
+# SPDX-License-Identifier: GPL-3.0-only AND MIT
+# Copyright (C) 2026 luke8086
+# Modified for NeonTerm, originally from st (https://st.suckless.org),
+# Copyright (C) the st authors, MIT license: see LICENSE.MIT.
+# NeonTerm modifications are licensed under the GNU GPL v3: see LICENSE.
+
 st-mono| simpleterm monocolor,
 	acsc=+C\,D-A.B0E``aaffgghFiGjjkkllmmnnooppqqrrssttuuvvwwxxyyzz{{||}}~~,
 	am,
@@ -144,7 +150,6 @@ st-mono| simpleterm monocolor,
 	kil1=\E[2;5~,
 	krmir=\E[2;2~,
 	knp=\E[6~,
-	kmous=\E[M,
 	kpp=\E[5~,
 	lines#24,
 	mir,

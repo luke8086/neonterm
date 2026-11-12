@@ -20,7 +20,6 @@
 #include <libgen.h>
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
-#include <X11/cursorfont.h>
 #include <X11/keysym.h>
 #include <X11/Xft/Xft.h>
 #include <X11/XKBlib.h>
@@ -37,14 +36,6 @@ typedef struct {
     void (*func)(const Arg *);
     const Arg arg;
 } Shortcut;
-
-typedef struct {
-    uint mod;
-    uint button;
-    void (*func)(const Arg *);
-    const Arg arg;
-    uint  release;
-} MouseShortcut;
 
 typedef struct {
     KeySym k;
@@ -65,7 +56,6 @@ static void clipcopy(const Arg *);
 static void clippaste(const Arg *);
 static void numlock(const Arg *);
 static void selpaste(const Arg *);
-static void ttysend(const Arg *);
 
 /* config.h for applying patches and the configuration. */
 #include "config.h"
@@ -119,8 +109,6 @@ typedef struct {
 typedef struct {
     Atom xtarget;
     char *primary, *clipboard;
-    struct timespec tclick1;
-    struct timespec tclick2;
 } XSelection;
 
 /* Font structure */
@@ -166,8 +154,6 @@ static int xloadfont(Font *, FcPattern *);
 static void xloadfonts(const char *);
 static void xsetenv(void);
 static void xseturgency(int);
-static int evcol(XEvent *);
-static int evrow(XEvent *);
 
 static void expose(XEvent *);
 static void visibility(XEvent *);
@@ -176,18 +162,11 @@ static void kpress(XEvent *);
 static void cmessage(XEvent *);
 static void resize(XEvent *);
 static void focus(XEvent *);
-static uint buttonmask(uint);
-static int mouseaction(XEvent *, uint);
-static void brelease(XEvent *);
-static void bpress(XEvent *);
-static void bmotion(XEvent *);
 static void propnotify(XEvent *);
 static void selnotify(XEvent *);
 static void selclear_(XEvent *);
 static void selrequest(XEvent *);
 static void setsel(char *, Time);
-static void mousesel(XEvent *, int);
-static void mousereport(XEvent *);
 static char *kmap(KeySym, uint);
 static int match(uint, uint);
 
@@ -203,9 +182,6 @@ static void (*handler[LASTEvent])(XEvent *) = {
     [Expose] = expose,
     [FocusIn] = focus,
     [FocusOut] = focus,
-    [MotionNotify] = bmotion,
-    [ButtonPress] = bpress,
-    [ButtonRelease] = brelease,
 /*
  * Uncomment if you want the selection to disappear when you select something
  * different in another window.
@@ -255,8 +231,6 @@ static char *opt_line  = NULL;
 static char *opt_name  = NULL;
 static char *opt_title = NULL;
 
-static uint buttons; /* bit field of pressed buttons */
-
 void
 clipcopy(const Arg *dummy)
 {
@@ -293,187 +267,6 @@ void
 numlock(const Arg *dummy)
 {
     win.mode ^= MODE_NUMLOCK;
-}
-
-void
-ttysend(const Arg *arg)
-{
-    ttywrite(arg->s, strlen(arg->s), 1);
-}
-
-int
-evcol(XEvent *e)
-{
-    int x = e->xbutton.x - borderpx;
-    LIMIT(x, 0, win.tw - 1);
-    return x / win.cw;
-}
-
-int
-evrow(XEvent *e)
-{
-    int y = e->xbutton.y - borderpx;
-    LIMIT(y, 0, win.th - 1);
-    return y / win.ch;
-}
-
-void
-mousesel(XEvent *e, int done)
-{
-    int type, seltype = SEL_REGULAR;
-    uint state = e->xbutton.state & ~(Button1Mask | forcemousemod);
-
-    for (type = 1; type < LEN(selmasks); ++type) {
-        if (match(selmasks[type], state)) {
-            seltype = type;
-            break;
-        }
-    }
-    selextend(evcol(e), evrow(e), seltype, done);
-    if (done)
-        setsel(getsel(), e->xbutton.time);
-}
-
-void
-mousereport(XEvent *e)
-{
-    int len, btn, code;
-    int x = evcol(e), y = evrow(e);
-    int state = e->xbutton.state;
-    char buf[40];
-    static int ox, oy;
-
-    if (e->type == MotionNotify) {
-        if (x == ox && y == oy)
-            return;
-        if (!IS_SET(MODE_MOUSEMOTION) && !IS_SET(MODE_MOUSEMANY))
-            return;
-        /* MODE_MOUSEMOTION: no reporting if no button is pressed */
-        if (IS_SET(MODE_MOUSEMOTION) && buttons == 0)
-            return;
-        /* Set btn to lowest-numbered pressed button, or 12 if no
-         * buttons are pressed. */
-        for (btn = 1; btn <= 11 && !(buttons & (1<<(btn-1))); btn++)
-            ;
-        code = 32;
-    } else {
-        btn = e->xbutton.button;
-        /* Only buttons 1 through 11 can be encoded */
-        if (btn < 1 || btn > 11)
-            return;
-        if (e->type == ButtonRelease) {
-            /* MODE_MOUSEX10: no button release reporting */
-            if (IS_SET(MODE_MOUSEX10))
-                return;
-            /* Don't send release events for the scroll wheel */
-            if (btn == 4 || btn == 5)
-                return;
-        }
-        code = 0;
-    }
-
-    ox = x;
-    oy = y;
-
-    /* Encode btn into code. If no button is pressed for a motion event in
-     * MODE_MOUSEMANY, then encode it as a release. */
-    if ((!IS_SET(MODE_MOUSESGR) && e->type == ButtonRelease) || btn == 12)
-        code += 3;
-    else if (btn >= 8)
-        code += 128 + btn - 8;
-    else if (btn >= 4)
-        code += 64 + btn - 4;
-    else
-        code += btn - 1;
-
-    if (!IS_SET(MODE_MOUSEX10)) {
-        code += ((state & ShiftMask  ) ?  4 : 0)
-              + ((state & Mod1Mask   ) ?  8 : 0) /* meta key: alt */
-              + ((state & ControlMask) ? 16 : 0);
-    }
-
-    if (IS_SET(MODE_MOUSESGR)) {
-        len = snprintf(buf, sizeof(buf), "\033[<%d;%d;%d%c",
-                code, x+1, y+1,
-                e->type == ButtonRelease ? 'm' : 'M');
-    } else if (x < 223 && y < 223) {
-        len = snprintf(buf, sizeof(buf), "\033[M%c%c%c",
-                32+code, 32+x+1, 32+y+1);
-    } else {
-        return;
-    }
-
-    ttywrite(buf, len, 0);
-}
-
-uint
-buttonmask(uint button)
-{
-    return button == Button1 ? Button1Mask
-         : button == Button2 ? Button2Mask
-         : button == Button3 ? Button3Mask
-         : button == Button4 ? Button4Mask
-         : button == Button5 ? Button5Mask
-         : 0;
-}
-
-int
-mouseaction(XEvent *e, uint release)
-{
-    MouseShortcut *ms;
-
-    /* ignore Button<N>mask for Button<N> - it's set on release */
-    uint state = e->xbutton.state & ~buttonmask(e->xbutton.button);
-
-    for (ms = mshortcuts; ms < mshortcuts + LEN(mshortcuts); ms++) {
-        if (ms->release == release &&
-            ms->button == e->xbutton.button &&
-            (match(ms->mod, state) ||  /* exact or forced */
-             match(ms->mod, state & ~forcemousemod))) {
-            ms->func(&(ms->arg));
-            return 1;
-        }
-    }
-
-    return 0;
-}
-
-void
-bpress(XEvent *e)
-{
-    int btn = e->xbutton.button;
-    struct timespec now;
-    int snap;
-
-    if (1 <= btn && btn <= 11)
-        buttons |= 1 << (btn-1);
-
-    if (IS_SET(MODE_MOUSE) && !(e->xbutton.state & forcemousemod)) {
-        mousereport(e);
-        return;
-    }
-
-    if (mouseaction(e, 0))
-        return;
-
-    if (btn == Button1) {
-        /*
-         * If the user clicks below predefined timeouts specific
-         * snapping behaviour is exposed.
-         */
-        clock_gettime(CLOCK_MONOTONIC, &now);
-        if (TIMEDIFF(now, xsel.tclick2) <= tripleclicktimeout) {
-            snap = SNAP_LINE;
-        } else if (TIMEDIFF(now, xsel.tclick1) <= doubleclicktimeout) {
-            snap = SNAP_WORD;
-        } else {
-            snap = 0;
-        }
-        xsel.tclick2 = xsel.tclick1;
-        xsel.tclick1 = now;
-
-        selstart(evcol(e), evrow(e), snap);
-    }
 }
 
 void
@@ -665,36 +458,6 @@ void
 xsetsel(char *str)
 {
     setsel(str, CurrentTime);
-}
-
-void
-brelease(XEvent *e)
-{
-    int btn = e->xbutton.button;
-
-    if (1 <= btn && btn <= 11)
-        buttons &= ~(1 << (btn-1));
-
-    if (IS_SET(MODE_MOUSE) && !(e->xbutton.state & forcemousemod)) {
-        mousereport(e);
-        return;
-    }
-
-    if (mouseaction(e, 1))
-        return;
-    if (btn == Button1)
-        mousesel(e, 1);
-}
-
-void
-bmotion(XEvent *e)
-{
-    if (IS_SET(MODE_MOUSE) && !(e->xbutton.state & forcemousemod)) {
-        mousereport(e);
-        return;
-    }
-
-    mousesel(e, 0);
 }
 
 void
@@ -1071,10 +834,8 @@ void
 xinit(int cols, int rows)
 {
     XGCValues gcvalues;
-    Cursor cursor;
     Window parent, root;
     pid_t thispid = getpid();
-    XColor xmousefg, xmousebg;
 
     if (!(xw.dpy = XOpenDisplay(NULL)))
         die("can't open display\n");
@@ -1104,8 +865,7 @@ xinit(int cols, int rows)
     xw.attrs.border_pixel = dc.col[defaultbg].pixel;
     xw.attrs.bit_gravity = NorthWestGravity;
     xw.attrs.event_mask = FocusChangeMask | KeyPressMask | KeyReleaseMask
-        | ExposureMask | VisibilityChangeMask | StructureNotifyMask
-        | ButtonMotionMask | ButtonPressMask | ButtonReleaseMask;
+        | ExposureMask | VisibilityChangeMask | StructureNotifyMask;
     xw.attrs.colormap = xw.cmap;
 
     root = XRootWindow(xw.dpy, xw.scr);
@@ -1139,24 +899,6 @@ xinit(int cols, int rows)
                                            ximinstantiate, NULL);
     }
 
-    /* white cursor, black outline */
-    cursor = XCreateFontCursor(xw.dpy, mouseshape);
-    XDefineCursor(xw.dpy, xw.win, cursor);
-
-    if (XParseColor(xw.dpy, xw.cmap, colorname[mousefg], &xmousefg) == 0) {
-        xmousefg.red   = 0xffff;
-        xmousefg.green = 0xffff;
-        xmousefg.blue  = 0xffff;
-    }
-
-    if (XParseColor(xw.dpy, xw.cmap, colorname[mousebg], &xmousebg) == 0) {
-        xmousebg.red   = 0x0000;
-        xmousebg.green = 0x0000;
-        xmousebg.blue  = 0x0000;
-    }
-
-    XRecolorCursor(xw.dpy, cursor, &xmousefg, &xmousebg);
-
     xw.xembed = XInternAtom(xw.dpy, "_XEMBED", False);
     xw.wmdeletewin = XInternAtom(xw.dpy, "WM_DELETE_WINDOW", False);
     xw.netwmname = XInternAtom(xw.dpy, "_NET_WM_NAME", False);
@@ -1173,8 +915,6 @@ xinit(int cols, int rows)
     XMapWindow(xw.dpy, xw.win);
     XSync(xw.dpy, False);
 
-    clock_gettime(CLOCK_MONOTONIC, &xsel.tclick1);
-    clock_gettime(CLOCK_MONOTONIC, &xsel.tclick2);
     xsel.primary = NULL;
     xsel.clipboard = NULL;
     xsel.xtarget = XInternAtom(xw.dpy, "UTF8_STRING", 0);
@@ -1665,13 +1405,6 @@ void
 unmap(XEvent *ev)
 {
     win.mode &= ~MODE_VISIBLE;
-}
-
-void
-xsetpointermotion(int set)
-{
-    MODBIT(xw.attrs.event_mask, set, PointerMotionMask);
-    XChangeWindowAttributes(xw.dpy, xw.win, CWEventMask, &xw.attrs);
 }
 
 void

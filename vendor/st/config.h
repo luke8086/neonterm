@@ -42,10 +42,6 @@ static float chscale = 1.0;
  */
 wchar_t *worddelimiters = L" ";
 
-/* selection timeouts (in milliseconds) */
-static unsigned int doubleclicktimeout = 300;
-static unsigned int tripleclicktimeout = 600;
-
 /* alt screens */
 int allowaltscreen = 1;
 
@@ -157,37 +153,10 @@ static unsigned int cols = 80;
 static unsigned int rows = 24;
 
 /*
- * Default colour and shape of the mouse cursor
- */
-static unsigned int mouseshape = XC_xterm;
-static unsigned int mousefg = 7;
-static unsigned int mousebg = 0;
-
-/*
  * Color used to display font attributes when fontconfig selected a font which
  * doesn't match the ones requested.
  */
 static unsigned int defaultattr = 11;
-
-/*
- * Force mouse select/shortcuts while mask is active (when MODE_MOUSE is set).
- * Note that if you want to use ShiftMask with selmasks, set this to an other
- * modifier, set to 0 to not use it.
- */
-static uint forcemousemod = ShiftMask;
-
-/*
- * Internal mouse shortcuts.
- * Beware that overloading Button1 will disable the selection.
- */
-static MouseShortcut mshortcuts[] = {
-    /* mask                 button   function        argument       release */
-    { XK_ANY_MOD,           Button2, selpaste,       {.i = 0},      1 },
-    { ShiftMask,            Button4, ttysend,        {.s = "\033[5;2~"} },
-    { XK_ANY_MOD,           Button4, ttysend,        {.s = "\031"} },
-    { ShiftMask,            Button5, ttysend,        {.s = "\033[6;2~"} },
-    { XK_ANY_MOD,           Button5, ttysend,        {.s = "\005"} },
-};
 
 /* Internal keyboard shortcuts. */
 #define MODKEY Mod1Mask
@@ -454,17 +423,6 @@ static Key key[] = {
     { XK_F33,           XK_NO_MOD,      "\033[20;5~",    0,    0},
     { XK_F34,           XK_NO_MOD,      "\033[21;5~",    0,    0},
     { XK_F35,           XK_NO_MOD,      "\033[23;5~",    0,    0},
-};
-
-/*
- * Selection types' masks.
- * Use the same masks as usual.
- * Button1Mask is always unset, to make masks match between ButtonPress.
- * ButtonRelease and MotionNotify.
- * If no match is found, regular selection is used.
- */
-static uint selmasks[] = {
-    [SEL_RECTANGULAR] = Mod1Mask,
 };
 
 /*
