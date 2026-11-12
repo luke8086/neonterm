@@ -85,8 +85,6 @@ size_t ttyread(void);
 void ttyresize(int, int);
 void ttywrite(const char *, size_t, int);
 
-void resettitle(void);
-
 size_t utf8encode(Rune, char *);
 
 void *xmalloc(size_t);

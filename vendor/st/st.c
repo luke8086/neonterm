@@ -1530,20 +1530,6 @@ strhandle(void)
     switch (strescseq.type) {
     case ']': /* OSC -- Operating System Command */
         switch (par) {
-        case 0:
-            if (narg > 1) {
-                xsettitle(strescseq.args[1]);
-                xseticontitle(strescseq.args[1]);
-            }
-            return;
-        case 1:
-            if (narg > 1)
-                xseticontitle(strescseq.args[1]);
-            return;
-        case 2:
-            if (narg > 1)
-                xsettitle(strescseq.args[1]);
-            return;
         case 10: /* set dynamic VT100 text foreground color */
         case 11: /* set dynamic VT100 text background color */
         case 12: /* set dynamic text cursor color */
@@ -1603,8 +1589,6 @@ strhandle(void)
         }
         break;
     case 'k': /* old title set compatibility */
-        xsettitle(strescseq.args[0]);
-        return;
     case 'P': /* DCS -- Device Control String */
     case '_': /* APC -- Application Program Command */
     case '^': /* PM -- Privacy Message */
@@ -1958,7 +1942,6 @@ eschandle(uchar ascii)
         break;
     case 'c': /* RIS -- Reset to initial state */
         treset();
-        resettitle();
         xloadcols();
         xsetmode(0, MODE_HIDE);
         break;
@@ -2246,12 +2229,6 @@ tresize(int col, int row)
         tcursor(CURSOR_LOAD);
     }
     term.c = c;
-}
-
-void
-resettitle(void)
-{
-    xsettitle(NULL);
 }
 
 void
