@@ -1,4 +1,11 @@
-/* See LICENSE for license details. */
+/*
+ * SPDX-License-Identifier: GPL-3.0-only AND MIT
+ * Copyright (C) 2026 luke8086
+ * Modified for NeonTerm, originally from st (https://st.suckless.org),
+ * Copyright (C) the st authors, MIT license: see LICENSE.MIT.
+ * NeonTerm modifications are licensed under the GNU GPL v3: see LICENSE.
+ */
+
 #include <errno.h>
 #include <math.h>
 #include <limits.h>
@@ -55,9 +62,6 @@ static void clipcopy(const Arg *);
 static void clippaste(const Arg *);
 static void numlock(const Arg *);
 static void selpaste(const Arg *);
-static void zoom(const Arg *);
-static void zoomabs(const Arg *);
-static void zoomreset(const Arg *);
 static void ttysend(const Arg *);
 
 /* config.h for applying patches and the configuration. */
@@ -156,9 +160,7 @@ static void xresize(int, int);
 static void xhints(void);
 static int xloadcolor(int, const char *, Color *);
 static int xloadfont(Font *, FcPattern *);
-static void xloadfonts(const char *, double);
-static void xunloadfont(Font *);
-static void xunloadfonts(void);
+static void xloadfonts(const char *);
 static void xsetenv(void);
 static void xseturgency(int);
 static int evcol(XEvent *);
@@ -239,9 +241,7 @@ typedef struct {
 static Fontcache *frc = NULL;
 static int frclen = 0;
 static int frccap = 0;
-static char *usedfont = NULL;
 static double usedfontsize = 0;
-static double defaultfontsize = 0;
 
 static char *opt_class = NULL;
 static char **opt_cmd  = NULL;
@@ -290,36 +290,6 @@ void
 numlock(const Arg *dummy)
 {
     win.mode ^= MODE_NUMLOCK;
-}
-
-void
-zoom(const Arg *arg)
-{
-    Arg larg;
-
-    larg.f = usedfontsize + arg->f;
-    zoomabs(&larg);
-}
-
-void
-zoomabs(const Arg *arg)
-{
-    xunloadfonts();
-    xloadfonts(usedfont, arg->f);
-    cresize(0, 0);
-    redraw();
-    xhints();
-}
-
-void
-zoomreset(const Arg *arg)
-{
-    Arg larg;
-
-    if (defaultfontsize > 0) {
-        larg.f = defaultfontsize;
-        zoomabs(&larg);
-    }
 }
 
 void
@@ -981,7 +951,7 @@ xloadfont(Font *f, FcPattern *pattern)
 }
 
 void
-xloadfonts(const char *fontstr, double fontsize)
+xloadfonts(const char *fontstr)
 {
     FcPattern *pattern;
     double fontval;
@@ -994,27 +964,19 @@ xloadfonts(const char *fontstr, double fontsize)
     if (!pattern)
         die("can't open font %s\n", fontstr);
 
-    if (fontsize > 1) {
-        FcPatternDel(pattern, FC_PIXEL_SIZE);
-        FcPatternDel(pattern, FC_SIZE);
-        FcPatternAddDouble(pattern, FC_PIXEL_SIZE, (double)fontsize);
-        usedfontsize = fontsize;
+    if (FcPatternGetDouble(pattern, FC_PIXEL_SIZE, 0, &fontval) ==
+            FcResultMatch) {
+        usedfontsize = fontval;
+    } else if (FcPatternGetDouble(pattern, FC_SIZE, 0, &fontval) ==
+            FcResultMatch) {
+        usedfontsize = -1;
     } else {
-        if (FcPatternGetDouble(pattern, FC_PIXEL_SIZE, 0, &fontval) ==
-                FcResultMatch) {
-            usedfontsize = fontval;
-        } else if (FcPatternGetDouble(pattern, FC_SIZE, 0, &fontval) ==
-                FcResultMatch) {
-            usedfontsize = -1;
-        } else {
-            /*
-             * Default font size is 12, if none given. This is to
-             * have a known usedfontsize value.
-             */
-            FcPatternAddDouble(pattern, FC_PIXEL_SIZE, 12);
-            usedfontsize = 12;
-        }
-        defaultfontsize = usedfontsize;
+        /*
+         * Default font size is 12, if none given. This is to
+         * have a known usedfontsize value.
+         */
+        FcPatternAddDouble(pattern, FC_PIXEL_SIZE, 12);
+        usedfontsize = 12;
     }
 
     if (xloadfont(&dc.font, pattern))
@@ -1024,8 +986,6 @@ xloadfonts(const char *fontstr, double fontsize)
         FcPatternGetDouble(dc.font.match->pattern,
                            FC_PIXEL_SIZE, 0, &fontval);
         usedfontsize = fontval;
-        if (fontsize == 0)
-            defaultfontsize = fontval;
     }
 
     /* Setting character width and height. */
@@ -1048,28 +1008,6 @@ xloadfonts(const char *fontstr, double fontsize)
         die("can't open font %s\n", fontstr);
 
     FcPatternDestroy(pattern);
-}
-
-void
-xunloadfont(Font *f)
-{
-    XftFontClose(xw.dpy, f->match);
-    FcPatternDestroy(f->pattern);
-    if (f->set)
-        FcFontSetDestroy(f->set);
-}
-
-void
-xunloadfonts(void)
-{
-    /* Free the loaded fonts in the font cache.  */
-    while (frclen > 0)
-        XftFontClose(xw.dpy, frc[--frclen].font);
-
-    xunloadfont(&dc.font);
-    xunloadfont(&dc.bfont);
-    xunloadfont(&dc.ifont);
-    xunloadfont(&dc.ibfont);
 }
 
 int
@@ -1144,8 +1082,7 @@ xinit(int cols, int rows)
     if (!FcInit())
         die("could not init fontconfig.\n");
 
-    usedfont = (opt_font == NULL)? font : opt_font;
-    xloadfonts(usedfont, 0);
+    xloadfonts(opt_font == NULL ? font : opt_font);
 
     /* colors */
     xw.cmap = XDefaultColormap(xw.dpy, xw.scr);

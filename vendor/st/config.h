@@ -1,4 +1,10 @@
-/* See LICENSE file for copyright and license details. */
+/*
+ * SPDX-License-Identifier: GPL-3.0-only AND MIT
+ * Copyright (C) 2026 luke8086
+ * Modified for NeonTerm, originally from st (https://st.suckless.org),
+ * Copyright (C) the st authors, MIT license: see LICENSE.MIT.
+ * NeonTerm modifications are licensed under the GNU GPL v3: see LICENSE.
+ */
 
 /*
  * appearance
@@ -193,9 +199,6 @@ static Shortcut shortcuts[] = {
     { ControlMask,          XK_Print,       toggleprinter,  {.i =  0} },
     { ShiftMask,            XK_Print,       printscreen,    {.i =  0} },
     { XK_ANY_MOD,           XK_Print,       printsel,       {.i =  0} },
-    { TERMMOD,              XK_Prior,       zoom,           {.f = +1} },
-    { TERMMOD,              XK_Next,        zoom,           {.f = -1} },
-    { TERMMOD,              XK_Home,        zoomreset,      {.f =  0} },
     { TERMMOD,              XK_C,           clipcopy,       {.i =  0} },
     { TERMMOD,              XK_V,           clippaste,      {.i =  0} },
     { TERMMOD,              XK_Y,           selpaste,       {.i =  0} },
