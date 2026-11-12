@@ -11,6 +11,9 @@
 #include <limits.h>
 #include <locale.h>
 #include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <sys/select.h>
 #include <time.h>
 #include <unistd.h>
@@ -2019,9 +2022,6 @@ main(int argc, char *argv[])
         break;
     case 'w':
         opt_embed = EARGF(usage());
-        break;
-    case 'v':
-        die("%s " VERSION "\n", argv0);
         break;
     default:
         usage();
