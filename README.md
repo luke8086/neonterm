@@ -1,4 +1,4 @@
-# neonterm
+# NeonTerm
 
 ## License
 

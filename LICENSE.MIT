@@ -1,7 +1,7 @@
-Portions of neonterm are derived from st (suckless simple terminal),
+Portions of NeonTerm are derived from st (suckless simple terminal),
 https://git.suckless.org/st, imported at upstream commit
 fdaadd5b1e1bc900769b3c38031c0a658e5cd4da. Those portions are provided
-under the following license. neonterm's own modifications are licensed
+under the following license. NeonTerm's own modifications are licensed
 under the GNU GPL v3 (see LICENSE).
 
 --------------------------------------------------------------------------
