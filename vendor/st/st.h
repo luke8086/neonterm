@@ -78,7 +78,7 @@ void tnew(int, int);
 void tresize(int, int);
 void tsetdirtattr(int);
 void ttyhangup(void);
-int ttynew(const char *, char *, char **);
+int ttynew(char *, char **);
 size_t ttyread(void);
 void ttyresize(int, int);
 void ttywrite(const char *, size_t, int);
@@ -91,7 +91,6 @@ void *xrealloc(void *, size_t);
 /* config.h globals */
 extern char *utmp;
 extern char *scroll;
-extern char *stty_args;
 extern char *vtiden;
 extern int allowaltscreen;
 extern char *termname;

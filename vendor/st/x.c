@@ -190,7 +190,6 @@ static double usedfontsize = 0;
 
 static char **opt_cmd  = NULL;
 static char *opt_font  = NULL;
-static char *opt_line  = NULL;
 
 void
 numlock(const Arg *dummy)
@@ -1251,7 +1250,7 @@ run(void)
         }
     } while (ev.type != MapNotify);
 
-    ttyfd = ttynew(opt_line, shell, opt_cmd);
+    ttyfd = ttynew(shell, opt_cmd);
     cresize(w, h);
 
     for (timeout = -1, drawing = 0, lastblink = (struct timespec){0};;) {
@@ -1351,9 +1350,6 @@ main(int argc, char *argv[])
         goto run;
     case 'f':
         opt_font = EARGF(usage());
-        break;
-    case 'l':
-        opt_line = EARGF(usage());
         break;
     default:
         usage();
