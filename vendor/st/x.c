@@ -24,8 +24,6 @@
 #include <X11/Xft/Xft.h>
 #include <X11/XKBlib.h>
 
-char *argv0;
-#include "arg.h"
 #include "st.h"
 #include "win.h"
 
@@ -150,7 +148,6 @@ static char *kmap(KeySym, uint);
 static int match(uint, uint);
 
 static void run(void);
-static void usage(void);
 
 static void (*handler[LASTEvent])(XEvent *) = {
     [KeyPress] = kpress,
@@ -1324,26 +1321,12 @@ run(void)
     }
 }
 
-void
-usage(void)
-{
-    die("usage: %s ARGS\n", argv0);
-}
-
 int
-main(int argc, char *argv[])
+main(void)
 {
     int cols = 80, rows = 25;
 
     xsetcursor(cursorshape);
-
-    ARGBEGIN {
-    default:
-        usage();
-    } ARGEND;
-
-    if (argc > 0)
-        usage();
 
     setlocale(LC_CTYPE, "");
     XSetLocaleModifiers("");
