@@ -138,7 +138,7 @@ typedef struct {
     int narg;              /* nb of args */
 } STREscape;
 
-static void execsh(char *, char **);
+static void execsh(char *);
 static void sigchld(int);
 static void ttywriteraw(const char *, size_t);
 
@@ -303,9 +303,8 @@ die(const char *errstr, ...)
 }
 
 void
-execsh(char *cmd, char **args)
+execsh(char *cmd)
 {
-    char *sh;
     const struct passwd *pw;
 
     errno = 0;
@@ -316,17 +315,12 @@ execsh(char *cmd, char **args)
             die("who are you?\n");
     }
 
-    if ((sh = getenv("SHELL")) == NULL)
-        sh = (pw->pw_shell[0]) ? pw->pw_shell : cmd;
-
-    DEFAULT(args, ((char *[]) {sh, NULL}));
-
     unsetenv("COLUMNS");
     unsetenv("LINES");
     unsetenv("TERMCAP");
     setenv("LOGNAME", pw->pw_name, 1);
     setenv("USER", pw->pw_name, 1);
-    setenv("SHELL", sh, 1);
+    setenv("SHELL", cmd, 1);
     setenv("HOME", pw->pw_dir, 1);
     setenv("TERM", termname, 1);
 
@@ -337,7 +331,7 @@ execsh(char *cmd, char **args)
     signal(SIGTERM, SIG_DFL);
     signal(SIGALRM, SIG_DFL);
 
-    execvp(args[0], args);
+    execv(cmd, (char *[]){cmd, NULL});
     _exit(1);
 }
 
@@ -366,7 +360,7 @@ sigchld(int a)
 }
 
 int
-ttynew(char *cmd, char **args)
+ttynew(char *cmd)
 {
     int m, s;
 
@@ -392,7 +386,7 @@ ttynew(char *cmd, char **args)
         if (pledge("stdio getpw proc exec", NULL) == -1)
             die("pledge\n");
 #endif
-        execsh(cmd, args);
+        execsh(cmd);
         break;
     default:
 #ifdef __OpenBSD__

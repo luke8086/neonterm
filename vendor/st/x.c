@@ -188,7 +188,6 @@ static int frclen = 0;
 static int frccap = 0;
 static double usedfontsize = 0;
 
-static char **opt_cmd  = NULL;
 static char *opt_font  = NULL;
 
 void
@@ -1250,7 +1249,7 @@ run(void)
         }
     } while (ev.type != MapNotify);
 
-    ttyfd = ttynew(shell, opt_cmd);
+    ttyfd = ttynew("/bin/bash");
     cresize(w, h);
 
     for (timeout = -1, drawing = 0, lastblink = (struct timespec){0};;) {
@@ -1344,10 +1343,6 @@ main(int argc, char *argv[])
     case 'a':
         allowaltscreen = 0;
         break;
-    case 'e':
-        if (argc > 0)
-            --argc, ++argv;
-        goto run;
     case 'f':
         opt_font = EARGF(usage());
         break;
@@ -1355,9 +1350,8 @@ main(int argc, char *argv[])
         usage();
     } ARGEND;
 
-run:
-    if (argc > 0) /* eat all remaining arguments */
-        opt_cmd = argv;
+    if (argc > 0)
+        usage();
 
     setlocale(LC_CTYPE, "");
     XSetLocaleModifiers("");

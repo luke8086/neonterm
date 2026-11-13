@@ -14,15 +14,6 @@
 static char *font = "Liberation Mono:size=12:antialias=true:autohint=true";
 static int borderpx = 2;
 
-/*
- * What program is execed by st depends of these precedence rules:
- * 1: program passed with -e
- * 2: SHELL environment variable
- * 3: value of shell in /etc/passwd
- * 4: value of shell in config.h
- */
-static char *shell = "/bin/sh";
-
 /* identification sequence returned in DA and DECID */
 char *vtiden = "\033[?6c";
 
