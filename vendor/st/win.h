@@ -18,6 +18,7 @@ enum win_mode {
     MODE_NUMLOCK     = 1 << 17,
 };
 
+void ttywriteraw(const char *, size_t);
 void xbell(void);
 void xdrawcursor(int, int, Glyph, int, int, Glyph);
 void xdrawline(Line, int, int, int);

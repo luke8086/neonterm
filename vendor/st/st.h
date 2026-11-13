@@ -69,15 +69,10 @@ void die(const char *, ...);
 void redraw(void);
 void draw(void);
 
-void sendbreak(const Arg *);
-
 int tattrset(int);
 void tnew(int, int);
 void tsetdirtattr(int);
-void ttyhangup(void);
-int ttynew(char *);
-size_t ttyread(void);
-void ttyresize(int, int);
+int twrite(const char *, int, int);
 void ttywrite(const char *, size_t, int);
 
 size_t utf8encode(Rune, char *);
@@ -87,7 +82,6 @@ void *xrealloc(void *, size_t);
 
 /* config.h globals */
 extern char *vtiden;
-extern char *termname;
 extern unsigned int tabspaces;
 extern unsigned int defaultfg;
 extern unsigned int defaultbg;

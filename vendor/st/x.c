@@ -10,11 +10,15 @@
 #include <math.h>
 #include <limits.h>
 #include <locale.h>
+#include <pwd.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <sys/select.h>
+#include <sys/wait.h>
+#include <termios.h>
 #include <time.h>
 #include <unistd.h>
 #include <libgen.h>
@@ -26,6 +30,14 @@
 
 #include "st.h"
 #include "win.h"
+
+#if   defined(__linux)
+ #include <pty.h>
+#elif defined(__OpenBSD__) || defined(__NetBSD__) || defined(__APPLE__)
+ #include <util.h>
+#elif defined(__FreeBSD__) || defined(__DragonFly__)
+ #include <libutil.h>
+#endif
 
 /* types used in config.h */
 typedef struct {
@@ -51,6 +63,7 @@ typedef struct {
 
 /* function definitions used in config.h */
 static void numlock(const Arg *);
+static void sendbreak(const Arg *);
 
 /* config.h for applying patches and the configuration. */
 #include "config.h"
@@ -140,6 +153,12 @@ static void focus(XEvent *);
 static char *kmap(KeySym, uint);
 static int match(uint, uint);
 
+static void execsh(char *);
+static void sigchld(int);
+static int ttynew(char *);
+static size_t ttyread(void);
+static void ttyresize(void);
+static void ttyhangup(void);
 static void run(void);
 
 static void (*handler[LASTEvent])(XEvent *) = {
@@ -156,6 +175,8 @@ static void (*handler[LASTEvent])(XEvent *) = {
 static DC dc;
 static XWindow xw;
 static TermWindow win;
+static int cmdfd;
+static pid_t pid;
 
 /* Font Ring Cache */
 enum {
@@ -1102,6 +1123,215 @@ cmessage(XEvent *e)
 }
 
 void
+execsh(char *cmd)
+{
+    const struct passwd *pw;
+
+    errno = 0;
+    if ((pw = getpwuid(getuid())) == NULL) {
+        if (errno)
+            die("getpwuid: %s\n", strerror(errno));
+        else
+            die("who are you?\n");
+    }
+
+    unsetenv("COLUMNS");
+    unsetenv("LINES");
+    unsetenv("TERMCAP");
+    setenv("LOGNAME", pw->pw_name, 1);
+    setenv("USER", pw->pw_name, 1);
+    setenv("SHELL", cmd, 1);
+    setenv("HOME", pw->pw_dir, 1);
+    setenv("TERM", termname, 1);
+
+    signal(SIGCHLD, SIG_DFL);
+    signal(SIGHUP, SIG_DFL);
+    signal(SIGINT, SIG_DFL);
+    signal(SIGQUIT, SIG_DFL);
+    signal(SIGTERM, SIG_DFL);
+    signal(SIGALRM, SIG_DFL);
+
+    execv(cmd, (char *[]){cmd, NULL});
+    _exit(1);
+}
+
+void
+sigchld(int a)
+{
+    int stat, olderrno;
+    pid_t p;
+
+    olderrno = errno;
+    do {
+        p = waitpid(pid, &stat, WNOHANG);
+    } while (p < 0 && errno == EINTR);
+
+    if (p < 0)
+        _exit(1);
+
+    if (pid != p) {
+        errno = olderrno;
+        return;
+    }
+
+    if ((WIFEXITED(stat) && WEXITSTATUS(stat)) || WIFSIGNALED(stat))
+        _exit(1);
+    _exit(0);
+}
+
+int
+ttynew(char *cmd)
+{
+    int m, s;
+
+    /* seems to work fine on linux, openbsd and freebsd */
+    if (openpty(&m, &s, NULL, NULL, NULL) < 0)
+        die("openpty failed: %s\n", strerror(errno));
+
+    switch (pid = fork()) {
+    case -1:
+        die("fork failed: %s\n", strerror(errno));
+        break;
+    case 0:
+        close(m);
+        setsid(); /* create a new process group */
+        dup2(s, 0);
+        dup2(s, 1);
+        dup2(s, 2);
+        if (ioctl(s, TIOCSCTTY, NULL) < 0)
+            die("ioctl TIOCSCTTY failed: %s\n", strerror(errno));
+        if (s > 2)
+            close(s);
+#ifdef __OpenBSD__
+        if (pledge("stdio getpw proc exec", NULL) == -1)
+            die("pledge\n");
+#endif
+        execsh(cmd);
+        break;
+    default:
+#ifdef __OpenBSD__
+        if (pledge("stdio rpath tty proc", NULL) == -1)
+            die("pledge\n");
+#endif
+        close(s);
+        cmdfd = m;
+        signal(SIGCHLD, sigchld);
+        break;
+    }
+    return cmdfd;
+}
+
+size_t
+ttyread(void)
+{
+    static char buf[BUFSIZ];
+    static int buflen = 0;
+    int ret, written;
+
+    /* append read bytes to unprocessed bytes */
+    ret = read(cmdfd, buf+buflen, LEN(buf)-buflen);
+
+    switch (ret) {
+    case 0:
+        exit(0);
+    case -1:
+        die("couldn't read from shell: %s\n", strerror(errno));
+    default:
+        buflen += ret;
+        written = twrite(buf, buflen, 0);
+        buflen -= written;
+        /* keep any incomplete UTF-8 byte sequence for the next call */
+        if (buflen > 0)
+            memmove(buf, buf + written, buflen);
+        return ret;
+    }
+}
+
+void
+ttywriteraw(const char *s, size_t n)
+{
+    fd_set wfd, rfd;
+    ssize_t r;
+    size_t lim = 256;
+
+    /*
+     * Remember that we are using a pty, which might be a modem line.
+     * Writing too much will clog the line. That's why we are doing this
+     * dance.
+     * FIXME: Migrate the world to Plan 9.
+     */
+    while (n > 0) {
+        FD_ZERO(&wfd);
+        FD_ZERO(&rfd);
+        FD_SET(cmdfd, &wfd);
+        FD_SET(cmdfd, &rfd);
+
+        /* Check if we can write. */
+        if (pselect(cmdfd+1, &rfd, &wfd, NULL, NULL, NULL) < 0) {
+            if (errno == EINTR)
+                continue;
+            die("select failed: %s\n", strerror(errno));
+        }
+        if (FD_ISSET(cmdfd, &wfd)) {
+            /*
+             * Only write the bytes written by ttywrite() or the
+             * default of 256. This seems to be a reasonable value
+             * for a serial line. Bigger values might clog the I/O.
+             */
+            if ((r = write(cmdfd, s, (n < lim)? n : lim)) < 0)
+                goto write_error;
+            if (r < n) {
+                /*
+                 * We weren't able to write out everything.
+                 * This means the buffer is getting full
+                 * again. Empty it.
+                 */
+                if (n < lim)
+                    lim = ttyread();
+                n -= r;
+                s += r;
+            } else {
+                /* All bytes have been written. */
+                break;
+            }
+        }
+        if (FD_ISSET(cmdfd, &rfd))
+            lim = ttyread();
+    }
+    return;
+
+write_error:
+    die("write error on tty: %s\n", strerror(errno));
+}
+
+void
+ttyresize(void)
+{
+	struct winsize w;
+
+	w.ws_row = win.th / win.ch;
+	w.ws_col = win.tw / win.cw;
+	w.ws_xpixel = win.tw;
+	w.ws_ypixel = win.th;
+	if (ioctl(cmdfd, TIOCSWINSZ, &w) < 0)
+		fprintf(stderr, "Couldn't set window size: %s\n", strerror(errno));
+}
+
+void
+ttyhangup(void)
+{
+	/* Send SIGHUP to shell */
+	kill(pid, SIGHUP);
+}
+
+void
+sendbreak(const Arg *arg)
+{
+	if (tcsendbreak(cmdfd, 0))
+		perror("Error sending break");
+}
+
+void
 run(void)
 {
     XEvent ev;
@@ -1111,7 +1341,7 @@ run(void)
     double timeout;
 
     ttyfd = ttynew("/bin/bash");
-    ttyresize(win.tw, win.th);
+	ttyresize();
 
     for (timeout = -1, drawing = 0, lastblink = (struct timespec){0};;) {
         FD_ZERO(&rfd);
