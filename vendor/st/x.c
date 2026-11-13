@@ -128,8 +128,6 @@ static void ximinstantiate(Display *, XPointer, XPointer);
 static void ximdestroy(XIM, XPointer, XPointer);
 static int xicdestroy(XIC, XPointer, XPointer);
 static void xinit(int, int);
-static void cresize(int, int);
-static void xresize(int, int);
 static void xhints(void);
 static int xloadcolor(int, const char *, Color *);
 static int xloadfont(Font *, FcPattern *);
@@ -141,7 +139,6 @@ static void visibility(XEvent *);
 static void unmap(XEvent *);
 static void kpress(XEvent *);
 static void cmessage(XEvent *);
-static void resize(XEvent *);
 static void focus(XEvent *);
 static char *kmap(KeySym, uint);
 static int match(uint, uint);
@@ -151,7 +148,6 @@ static void run(void);
 static void (*handler[LASTEvent])(XEvent *) = {
     [KeyPress] = kpress,
     [ClientMessage] = cmessage,
-    [ConfigureNotify] = resize,
     [VisibilityNotify] = visibility,
     [UnmapNotify] = unmap,
     [Expose] = expose,
@@ -188,42 +184,6 @@ void
 numlock(const Arg *dummy)
 {
     win.mode ^= MODE_NUMLOCK;
-}
-
-void
-cresize(int width, int height)
-{
-    int col, row;
-
-    if (width != 0)
-        win.w = width;
-    if (height != 0)
-        win.h = height;
-
-    col = (win.w - 2 * borderpx) / win.cw;
-    row = (win.h - 2 * borderpx) / win.ch;
-    col = MAX(1, col);
-    row = MAX(1, row);
-
-    tresize(col, row);
-    xresize(col, row);
-    ttyresize(win.tw, win.th);
-}
-
-void
-xresize(int col, int row)
-{
-    win.tw = col * win.cw;
-    win.th = row * win.ch;
-
-    XFreePixmap(xw.dpy, xw.buf);
-    xw.buf = XCreatePixmap(xw.dpy, xw.win, win.w, win.h,
-            DefaultDepth(xw.dpy, xw.scr));
-    XftDrawChange(xw.draw, xw.buf);
-    xclear(0, 0, win.w, win.h);
-
-    /* resize to new width */
-    xw.specbuf = xrealloc(xw.specbuf, col * sizeof(GlyphFontSpec));
 }
 
 ushort
@@ -330,15 +290,9 @@ xhints(void)
 
     sizeh = XAllocSizeHints();
 
-    sizeh->flags = PSize | PResizeInc | PBaseSize | PMinSize;
-    sizeh->height = win.h;
-    sizeh->width = win.w;
-    sizeh->height_inc = win.ch;
-    sizeh->width_inc = win.cw;
-    sizeh->base_height = 2 * borderpx;
-    sizeh->base_width = 2 * borderpx;
-    sizeh->min_height = win.ch + 2 * borderpx;
-    sizeh->min_width = win.cw + 2 * borderpx;
+    sizeh->flags = PMinSize | PMaxSize;
+    sizeh->min_width = sizeh->max_width = win.w;
+    sizeh->min_height = sizeh->max_height = win.h;
 
     XSetWMProperties(xw.dpy, xw.win, NULL, NULL, NULL, 0, sizeh, &wm, NULL);
     XFree(sizeh);
@@ -552,8 +506,10 @@ xinit(int cols, int rows)
     xw.cmap = XDefaultColormap(xw.dpy, xw.scr);
     xloadcols();
 
-    win.w = 2 * borderpx + cols * win.cw;
-    win.h = 2 * borderpx + rows * win.ch;
+    win.tw = cols * win.cw;
+    win.th = rows * win.ch;
+    win.w = 2 * borderpx + win.tw;
+    win.h = 2 * borderpx + win.th;
 
     /* Events */
     xw.attrs.background_pixel = dc.col[defaultbg].pixel;
@@ -1168,42 +1124,16 @@ cmessage(XEvent *e)
 }
 
 void
-resize(XEvent *e)
-{
-    if (e->xconfigure.width == win.w && e->xconfigure.height == win.h)
-        return;
-
-    cresize(e->xconfigure.width, e->xconfigure.height);
-}
-
-void
 run(void)
 {
     XEvent ev;
-    int w = win.w, h = win.h;
     fd_set rfd;
     int xfd = XConnectionNumber(xw.dpy), ttyfd, xev, drawing;
     struct timespec seltv, *tv, now, lastblink, trigger;
     double timeout;
 
-    /* Waiting for window mapping */
-    do {
-        XNextEvent(xw.dpy, &ev);
-        /*
-         * This XFilterEvent call is required because of XOpenIM. It
-         * does filter out the key event and some client message for
-         * the input method too.
-         */
-        if (XFilterEvent(&ev, None))
-            continue;
-        if (ev.type == ConfigureNotify) {
-            w = ev.xconfigure.width;
-            h = ev.xconfigure.height;
-        }
-    } while (ev.type != MapNotify);
-
     ttyfd = ttynew("/bin/bash");
-    cresize(w, h);
+    ttyresize(win.tw, win.th);
 
     for (timeout = -1, drawing = 0, lastblink = (struct timespec){0};;) {
         FD_ZERO(&rfd);
