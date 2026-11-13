@@ -1072,9 +1072,6 @@ tsetmode(int priv, int set, const int *args, int narg)
             case 25: /* DECTCEM -- Text Cursor Enable Mode */
                 xsetmode(!set, MODE_HIDE);
                 break;
-            case 1004: /* 1004: send focus events to tty */
-                xsetmode(set, MODE_FOCUS);
-                break;
             case 1034: /* 1034: enable 8-bit mode for keyboard input */
                 xsetmode(set, MODE_8BIT);
                 break;
