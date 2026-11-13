@@ -90,7 +90,6 @@ void *xrealloc(void *, size_t);
 
 /* config.h globals */
 extern char *vtiden;
-extern int allowaltscreen;
 extern char *termname;
 extern unsigned int tabspaces;
 extern unsigned int defaultfg;

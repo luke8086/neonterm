@@ -1338,9 +1338,6 @@ main(int argc, char *argv[])
     xsetcursor(cursorshape);
 
     ARGBEGIN {
-    case 'a':
-        allowaltscreen = 0;
-        break;
     default:
         usage();
     } ARGEND;

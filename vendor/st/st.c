@@ -1079,14 +1079,10 @@ tsetmode(int priv, int set, const int *args, int narg)
                 xsetmode(set, MODE_8BIT);
                 break;
             case 1049: /* swap screen & set/restore cursor as xterm */
-                if (!allowaltscreen)
-                    break;
                 tcursor((set) ? CURSOR_SAVE : CURSOR_LOAD);
                 /* FALLTHROUGH */
             case 47: /* swap screen buffer */
             case 1047: /* swap screen buffer */
-                if (!allowaltscreen)
-                    break;
                 alt = IS_SET(MODE_ALTSCREEN);
                 if (alt) {
                     tclearregion(0, 0, term.col-1,
