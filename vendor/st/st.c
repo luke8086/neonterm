@@ -55,7 +55,6 @@ enum term_mode {
     MODE_ALTSCREEN   = 1 << 2,
     MODE_CRLF        = 1 << 3,
     MODE_ECHO        = 1 << 4,
-    MODE_PRINT       = 1 << 5,
     MODE_UTF8        = 1 << 6,
 };
 
@@ -156,16 +155,12 @@ static void strhandle(void);
 static void strparse(void);
 static void strreset(void);
 
-static void tprinter(char *, size_t);
-static void tdumpline(int);
-static void tdump(void);
 static void tclearregion(int, int, int, int);
 static void tcursor(int);
 static void tdeletechar(int);
 static void tdeleteline(int);
 static void tinsertblank(int);
 static void tinsertblankline(int);
-static int tlinelen(int);
 static void tmoveto(int, int);
 static void tmoveato(int, int);
 static void tnewline(int);
@@ -196,13 +191,10 @@ static Rune utf8decodebyte(char, size_t *);
 static char utf8encodebyte(Rune, size_t);
 static size_t utf8validate(Rune *, size_t);
 
-static ssize_t xwrite(int, const char *, size_t);
-
 /* Globals */
 static Term term;
 static CSIEscape csiescseq;
 static STREscape strescseq;
-static int iofd = 1;
 static int cmdfd;
 static pid_t pid;
 
@@ -210,23 +202,6 @@ static const uchar utfbyte[UTF_SIZ + 1] = {0x80,    0, 0xC0, 0xE0, 0xF0};
 static const uchar utfmask[UTF_SIZ + 1] = {0xC0, 0x80, 0xE0, 0xF0, 0xF8};
 static const Rune utfmin[UTF_SIZ + 1] = {       0,    0,  0x80,  0x800,  0x10000};
 static const Rune utfmax[UTF_SIZ + 1] = {0x10FFFF, 0x7F, 0x7FF, 0xFFFF, 0x10FFFF};
-
-ssize_t
-xwrite(int fd, const char *s, size_t len)
-{
-    size_t aux = len;
-    ssize_t r;
-
-    while (len > 0) {
-        r = write(fd, s, len);
-        if (r < 0)
-            return r;
-        len -= r;
-        s += r;
-    }
-
-    return aux;
-}
 
 void *
 xmalloc(size_t len)
@@ -314,20 +289,6 @@ utf8validate(Rune *u, size_t i)
         *u = UTF_INVALID;
     for (i = 1; *u > utfmax[i]; ++i)
         ;
-
-    return i;
-}
-
-int
-tlinelen(int y)
-{
-    int i = term.col;
-
-    if (term.line[y][i - 1].mode & ATTR_WRAP)
-        return i;
-
-    while (i > 0 && term.line[y][i - 1].u == ' ')
-        --i;
 
     return i;
 }
@@ -444,19 +405,9 @@ stty(char **args)
 }
 
 int
-ttynew(const char *line, char *cmd, const char *out, char **args)
+ttynew(const char *line, char *cmd, char **args)
 {
     int m, s;
-
-    if (out) {
-        term.mode |= MODE_PRINT;
-        iofd = (!strcmp(out, "-")) ?
-              1 : open(out, O_WRONLY | O_CREAT, 0666);
-        if (iofd < 0) {
-            fprintf(stderr, "Error opening %s:%s\n",
-                out, strerror(errno));
-        }
-    }
 
     if (line) {
         if ((cmdfd = open(line, O_RDWR)) < 0)
@@ -476,7 +427,6 @@ ttynew(const char *line, char *cmd, const char *out, char **args)
         die("fork failed: %s\n", strerror(errno));
         break;
     case 0:
-        close(iofd);
         close(m);
         setsid(); /* create a new process group */
         dup2(s, 0);
@@ -1262,22 +1212,6 @@ csihandle(void)
         DEFAULT(csiescseq.arg[0], 1);
         tmoveto(term.c.x, term.c.y+csiescseq.arg[0]);
         break;
-    case 'i': /* MC -- Media Copy */
-        switch (csiescseq.arg[0]) {
-        case 0:
-            tdump();
-            break;
-        case 1:
-            tdumpline(term.c.y);
-            break;
-        case 4:
-            term.mode &= ~MODE_PRINT;
-            break;
-        case 5:
-            term.mode |= MODE_PRINT;
-            break;
-        }
-        break;
     case 'c': /* DA -- Device Attributes */
         if (csiescseq.arg[0] == 0)
             ttywrite(vtiden, strlen(vtiden), 0);
@@ -1665,52 +1599,6 @@ sendbreak(const Arg *arg)
 }
 
 void
-tprinter(char *s, size_t len)
-{
-    if (iofd != -1 && xwrite(iofd, s, len) < 0) {
-        perror("Error writing to output file");
-        close(iofd);
-        iofd = -1;
-    }
-}
-
-void
-toggleprinter(const Arg *arg)
-{
-    term.mode ^= MODE_PRINT;
-}
-
-void
-printscreen(const Arg *arg)
-{
-    tdump();
-}
-
-void
-tdumpline(int n)
-{
-    char buf[UTF_SIZ];
-    const Glyph *bp, *end;
-
-    bp = &term.line[n][0];
-    end = &bp[MIN(tlinelen(n), term.col) - 1];
-    if (bp != end || bp->u != ' ') {
-        for ( ; bp <= end; ++bp)
-            tprinter(buf, utf8encode(bp->u, buf));
-    }
-    tprinter("\n", 1);
-}
-
-void
-tdump(void)
-{
-    int i;
-
-    for (i = 0; i < term.row; ++i)
-        tdumpline(i);
-}
-
-void
 tputtab(int n)
 {
     uint x = term.c.x;
@@ -1986,9 +1874,6 @@ tputc(Rune u)
         if (!control && (width = wcwidth(u)) == -1)
             width = 1;
     }
-
-    if (IS_SET(MODE_PRINT))
-        tprinter(c, len);
 
     /*
      * STR sequence must be checked before anything else

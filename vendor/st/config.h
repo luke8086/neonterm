@@ -147,8 +147,6 @@ static unsigned int defaultattr = 11;
 static Shortcut shortcuts[] = {
     /* mask                 keysym          function        argument */
     { XK_ANY_MOD,           XK_Break,       sendbreak,      {.i =  0} },
-    { ControlMask,          XK_Print,       toggleprinter,  {.i =  0} },
-    { ShiftMask,            XK_Print,       printscreen,    {.i =  0} },
     { TERMMOD,              XK_Num_Lock,    numlock,        {.i =  0} },
 };
 
