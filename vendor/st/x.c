@@ -188,8 +188,6 @@ static int frclen = 0;
 static int frccap = 0;
 static double usedfontsize = 0;
 
-static char *opt_font  = NULL;
-
 void
 numlock(const Arg *dummy)
 {
@@ -552,7 +550,7 @@ xinit(int cols, int rows)
     if (!FcInit())
         die("could not init fontconfig.\n");
 
-    xloadfonts(opt_font == NULL ? font : opt_font);
+    xloadfonts(font);
 
     /* colors */
     xw.cmap = XDefaultColormap(xw.dpy, xw.scr);
@@ -1342,9 +1340,6 @@ main(int argc, char *argv[])
     ARGBEGIN {
     case 'a':
         allowaltscreen = 0;
-        break;
-    case 'f':
-        opt_font = EARGF(usage());
         break;
     default:
         usage();
