@@ -8,7 +8,6 @@
 
 enum win_mode {
     MODE_VISIBLE     = 1 << 0,
-    MODE_FOCUSED     = 1 << 1,
     MODE_APPKEYPAD   = 1 << 2,
     MODE_REVERSE     = 1 << 5,
     MODE_KBDLOCK     = 1 << 6,

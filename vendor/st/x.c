@@ -135,7 +135,6 @@ static int xloadcolor(int, const char *, Color *);
 static int xloadfont(Font *, FcPattern *);
 static void xloadfonts(const char *);
 static void xsetenv(void);
-static void xseturgency(int);
 
 static void expose(XEvent *);
 static void visibility(XEvent *);
@@ -908,49 +907,30 @@ xdrawcursor(int cx, int cy, Glyph g, int ox, int oy, Glyph og)
     }
 
     /* draw the new one */
-    if (IS_SET(MODE_FOCUSED)) {
-        switch (win.cursor) {
-        case 7: /* st extension */
-            g.u = 0x2603; /* snowman (U+2603) */
-            /* FALLTHROUGH */
-        case 0: /* Blinking Block */
-        case 1: /* Blinking Block (Default) */
-        case 2: /* Steady Block */
-            xdrawglyph(g, cx, cy);
-            break;
-        case 3: /* Blinking Underline */
-        case 4: /* Steady Underline */
-            XftDrawRect(xw.draw, &drawcol,
-                    borderpx + cx * win.cw,
-                    borderpx + (cy + 1) * win.ch - \
-                        cursorthickness,
-                    win.cw, cursorthickness);
-            break;
-        case 5: /* Blinking bar */
-        case 6: /* Steady bar */
-            XftDrawRect(xw.draw, &drawcol,
-                    borderpx + cx * win.cw,
-                    borderpx + cy * win.ch,
-                    cursorthickness, win.ch);
-            break;
-        }
-    } else {
+    switch (win.cursor) {
+    case 7: /* st extension */
+        g.u = 0x2603; /* snowman (U+2603) */
+        /* FALLTHROUGH */
+    case 0: /* Blinking Block */
+    case 1: /* Blinking Block (Default) */
+    case 2: /* Steady Block */
+        xdrawglyph(g, cx, cy);
+        break;
+    case 3: /* Blinking Underline */
+    case 4: /* Steady Underline */
+        XftDrawRect(xw.draw, &drawcol,
+                borderpx + cx * win.cw,
+                borderpx + (cy + 1) * win.ch - \
+                    cursorthickness,
+                win.cw, cursorthickness);
+        break;
+    case 5: /* Blinking bar */
+    case 6: /* Steady bar */
         XftDrawRect(xw.draw, &drawcol,
                 borderpx + cx * win.cw,
                 borderpx + cy * win.ch,
-                win.cw - 1, 1);
-        XftDrawRect(xw.draw, &drawcol,
-                borderpx + cx * win.cw,
-                borderpx + cy * win.ch,
-                1, win.ch - 1);
-        XftDrawRect(xw.draw, &drawcol,
-                borderpx + (cx + 1) * win.cw - 1,
-                borderpx + cy * win.ch,
-                1, win.ch - 1);
-        XftDrawRect(xw.draw, &drawcol,
-                borderpx + cx * win.cw,
-                borderpx + (cy + 1) * win.ch - 1,
-                win.cw, 1);
+                cursorthickness, win.ch);
+        break;
     }
 }
 
@@ -1059,23 +1039,8 @@ xsetcursor(int cursor)
 }
 
 void
-xseturgency(int add)
-{
-    XWMHints *h;
-
-    if (!(h = XGetWMHints(xw.dpy, xw.win)))
-        return;
-
-    MODBIT(h->flags, add, XUrgencyHint);
-    XSetWMHints(xw.dpy, xw.win, h);
-    XFree(h);
-}
-
-void
 xbell(void)
 {
-    if (!(IS_SET(MODE_FOCUSED)))
-        xseturgency(1);
     if (bellvolume)
         XkbBell(xw.dpy, xw.win, bellvolume, (Atom)NULL);
 }
@@ -1091,12 +1056,9 @@ focus(XEvent *ev)
     if (ev->type == FocusIn) {
         if (xw.ime.xic)
             XSetICFocus(xw.ime.xic);
-        win.mode |= MODE_FOCUSED;
-        xseturgency(0);
     } else {
         if (xw.ime.xic)
             XUnsetICFocus(xw.ime.xic);
-        win.mode &= ~MODE_FOCUSED;
     }
 }
 
