@@ -186,7 +186,6 @@ st-mono| simpleterm monocolor,
 # disabled rep for now: causes some issues with older ncurses versions.
 #	rep=%p1%c\E[%p2%{1}%-%db,
 # tmux extensions, see TERMINFO EXTENSIONS in tmux(1)
-	Tc,
 	Se=\E[2 q,
 	Ss=\E[%p1%d q,
 

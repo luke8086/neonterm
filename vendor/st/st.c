@@ -881,25 +881,17 @@ int32_t
 tdefcolor(const int *attr, int *npar, int l)
 {
     int32_t idx = -1;
-    uint r, g, b;
 
     switch (attr[*npar + 1]) {
-    case 2: /* direct color in RGB space */
+    case 2: /* direct color in RGB space, unsupported */
         if (*npar + 4 >= l) {
             fprintf(stderr,
                 "erresc(38): Incorrect number of parameters (%d)\n",
                 *npar);
             break;
         }
-        r = attr[*npar + 2];
-        g = attr[*npar + 3];
-        b = attr[*npar + 4];
+        /* eat up the "r;g;b" parameters */
         *npar += 4;
-        if (!BETWEEN(r, 0, 255) || !BETWEEN(g, 0, 255) || !BETWEEN(b, 0, 255))
-            fprintf(stderr, "erresc: bad rgb color (%u,%u,%u)\n",
-                r, g, b);
-        else
-            idx = TRUECOLOR(r, g, b);
         break;
     case 5: /* indexed color */
         if (*npar + 2 >= l) {

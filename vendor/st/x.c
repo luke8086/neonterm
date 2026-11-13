@@ -57,9 +57,6 @@ static void numlock(const Arg *);
 
 /* macros */
 #define IS_SET(flag)            ((win.mode & (flag)) != 0)
-#define TRUERED(x)              (((x) & 0xff0000) >> 8)
-#define TRUEGREEN(x)            (((x) & 0xff00))
-#define TRUEBLUE(x)             (((x) & 0xff) << 8)
 
 typedef XftDraw *Draw;
 typedef XftColor Color;
@@ -696,7 +693,7 @@ xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int x, i
     int charlen = len * ((base.mode & ATTR_WIDE) ? 2 : 1);
     int winx = borderpx + x * win.cw, winy = borderpx + y * win.ch,
         width = charlen * win.cw;
-    Color *fg, *bg, *temp, revfg, revbg, truefg, truebg;
+    Color *fg, *bg, *temp, revfg, revbg;
     XRenderColor colfg, colbg;
     XRectangle r;
 
@@ -709,27 +706,8 @@ xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int x, i
         base.fg = defaultattr;
     }
 
-    if (IS_TRUECOL(base.fg)) {
-        colfg.alpha = 0xffff;
-        colfg.red = TRUERED(base.fg);
-        colfg.green = TRUEGREEN(base.fg);
-        colfg.blue = TRUEBLUE(base.fg);
-        XftColorAllocValue(xw.dpy, xw.vis, xw.cmap, &colfg, &truefg);
-        fg = &truefg;
-    } else {
-        fg = &dc.col[base.fg];
-    }
-
-    if (IS_TRUECOL(base.bg)) {
-        colbg.alpha = 0xffff;
-        colbg.green = TRUEGREEN(base.bg);
-        colbg.red = TRUERED(base.bg);
-        colbg.blue = TRUEBLUE(base.bg);
-        XftColorAllocValue(xw.dpy, xw.vis, xw.cmap, &colbg, &truebg);
-        bg = &truebg;
-    } else {
-        bg = &dc.col[base.bg];
-    }
+    fg = &dc.col[base.fg];
+    bg = &dc.col[base.bg];
 
     /* Change basic system colors [0-7] to bright system colors [8-15] */
     if ((base.mode & ATTR_BOLD_FAINT) == ATTR_BOLD && BETWEEN(base.fg, 0, 7))
