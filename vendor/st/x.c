@@ -57,10 +57,6 @@ static void numlock(const Arg *);
 /* config.h for applying patches and the configuration. */
 #include "config.h"
 
-/* XEMBED messages */
-#define XEMBED_FOCUS_IN  4
-#define XEMBED_FOCUS_OUT 5
-
 /* macros */
 #define IS_SET(flag)            ((win.mode & (flag)) != 0)
 #define TRUERED(x)              (((x) & 0xff0000) >> 8)
@@ -87,7 +83,7 @@ typedef struct {
     Window win;
     Drawable buf;
     GlyphFontSpec *specbuf; /* font spec buffer used for rendering */
-    Atom xembed, wmdeletewin, netwmpid;
+    Atom wmdeletewin, netwmpid;
     struct {
         XIM xim;
         XIC xic;
@@ -193,7 +189,6 @@ static int frccap = 0;
 static double usedfontsize = 0;
 
 static char **opt_cmd  = NULL;
-static char *opt_embed = NULL;
 static char *opt_font  = NULL;
 static char *opt_io    = NULL;
 static char *opt_line  = NULL;
@@ -549,7 +544,6 @@ void
 xinit(int cols, int rows)
 {
     XGCValues gcvalues;
-    Window parent, root;
     pid_t thispid = getpid();
 
     if (!(xw.dpy = XOpenDisplay(NULL)))
@@ -578,15 +572,10 @@ xinit(int cols, int rows)
         | ExposureMask | VisibilityChangeMask | StructureNotifyMask;
     xw.attrs.colormap = xw.cmap;
 
-    root = XRootWindow(xw.dpy, xw.scr);
-    if (!(opt_embed && (parent = strtol(opt_embed, NULL, 0))))
-        parent = root;
-    xw.win = XCreateWindow(xw.dpy, root, 0, 0,
+    xw.win = XCreateWindow(xw.dpy, XRootWindow(xw.dpy, xw.scr), 0, 0,
             win.w, win.h, 0, XDefaultDepth(xw.dpy, xw.scr), InputOutput,
             xw.vis, CWBackPixel | CWBorderPixel | CWBitGravity
             | CWEventMask | CWColormap, &xw.attrs);
-    if (parent != root)
-        XReparentWindow(xw.dpy, xw.win, parent, 0, 0);
 
     memset(&gcvalues, 0, sizeof(gcvalues));
     gcvalues.graphics_exposures = False;
@@ -609,7 +598,6 @@ xinit(int cols, int rows)
                                            ximinstantiate, NULL);
     }
 
-    xw.xembed = XInternAtom(xw.dpy, "_XEMBED", False);
     xw.wmdeletewin = XInternAtom(xw.dpy, "WM_DELETE_WINDOW", False);
     XSetWMProtocols(xw.dpy, xw.win, &xw.wmdeletewin, 1);
 
@@ -1223,18 +1211,7 @@ kpress(XEvent *ev)
 void
 cmessage(XEvent *e)
 {
-    /*
-     * See xembed specs
-     *  http://standards.freedesktop.org/xembed-spec/xembed-spec-latest.html
-     */
-    if (e->xclient.message_type == xw.xembed && e->xclient.format == 32) {
-        if (e->xclient.data.l[1] == XEMBED_FOCUS_IN) {
-            win.mode |= MODE_FOCUSED;
-            xseturgency(0);
-        } else if (e->xclient.data.l[1] == XEMBED_FOCUS_OUT) {
-            win.mode &= ~MODE_FOCUSED;
-        }
-    } else if (e->xclient.data.l[0] == xw.wmdeletewin) {
+    if (e->xclient.data.l[0] == xw.wmdeletewin) {
         ttyhangup();
         exit(0);
     }
@@ -1381,9 +1358,6 @@ main(int argc, char *argv[])
         break;
     case 'l':
         opt_line = EARGF(usage());
-        break;
-    case 'w':
-        opt_embed = EARGF(usage());
         break;
     default:
         usage();
