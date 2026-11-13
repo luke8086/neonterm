@@ -11,6 +11,7 @@
 #include <limits.h>
 #include <locale.h>
 #include <pwd.h>
+#include <pty.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -31,13 +32,6 @@
 #include "st.h"
 #include "win.h"
 
-#if   defined(__linux)
- #include <pty.h>
-#elif defined(__OpenBSD__) || defined(__NetBSD__) || defined(__APPLE__)
- #include <util.h>
-#elif defined(__FreeBSD__) || defined(__DragonFly__)
- #include <libutil.h>
-#endif
 
 /* types used in config.h */
 typedef struct {
@@ -1202,17 +1196,9 @@ ttynew(char *cmd)
             die("ioctl TIOCSCTTY failed: %s\n", strerror(errno));
         if (s > 2)
             close(s);
-#ifdef __OpenBSD__
-        if (pledge("stdio getpw proc exec", NULL) == -1)
-            die("pledge\n");
-#endif
         execsh(cmd);
         break;
     default:
-#ifdef __OpenBSD__
-        if (pledge("stdio rpath tty proc", NULL) == -1)
-            die("pledge\n");
-#endif
         close(s);
         cmdfd = m;
         signal(SIGCHLD, sigchld);
