@@ -305,7 +305,7 @@ die(const char *errstr, ...)
 void
 execsh(char *cmd, char **args)
 {
-    char *sh, *prog, *arg;
+    char *sh;
     const struct passwd *pw;
 
     errno = 0;
@@ -319,20 +319,7 @@ execsh(char *cmd, char **args)
     if ((sh = getenv("SHELL")) == NULL)
         sh = (pw->pw_shell[0]) ? pw->pw_shell : cmd;
 
-    if (args) {
-        prog = args[0];
-        arg = NULL;
-    } else if (scroll) {
-        prog = scroll;
-        arg = utmp ? utmp : sh;
-    } else if (utmp) {
-        prog = utmp;
-        arg = NULL;
-    } else {
-        prog = sh;
-        arg = NULL;
-    }
-    DEFAULT(args, ((char *[]) {prog, arg, NULL}));
+    DEFAULT(args, ((char *[]) {sh, NULL}));
 
     unsetenv("COLUMNS");
     unsetenv("LINES");
@@ -350,7 +337,7 @@ execsh(char *cmd, char **args)
     signal(SIGTERM, SIG_DFL);
     signal(SIGALRM, SIG_DFL);
 
-    execvp(prog, args);
+    execvp(args[0], args);
     _exit(1);
 }
 

@@ -89,8 +89,6 @@ void *xmalloc(size_t);
 void *xrealloc(void *, size_t);
 
 /* config.h globals */
-extern char *utmp;
-extern char *scroll;
 extern char *vtiden;
 extern int allowaltscreen;
 extern char *termname;
