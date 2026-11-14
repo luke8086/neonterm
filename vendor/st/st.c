@@ -8,7 +8,6 @@
 
 #include <ctype.h>
 #include <errno.h>
-#include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,7 +26,7 @@
 
 /* macros */
 #define IS_SET(flag)            ((term.mode & (flag)) != 0)
-#define ISCONTROLC0(c)          (BETWEEN(c, 0, 0x1f) || (c) == 0x7f)
+#define ISCONTROLC0(c)          ((c) <= 0x1f || (c) == 0x7f)
 #define ISCONTROLC1(c)          (BETWEEN(c, 0x80, 0x9f))
 #define ISCONTROL(c)            (ISCONTROLC0(c) || ISCONTROLC1(c))
 
@@ -505,8 +504,16 @@ csiparse(void)
         v = strtol(p, &np, 10);
         if (np == p)
             v = 0;
-        if (v == LONG_MAX || v == LONG_MIN)
-            v = -1;
+        /*
+         * Cap params at 10000. It should be enough for any real situation,
+         * and small enough that adding it to a coordinate won't overflow
+         * a 16-bit int.
+         */
+        if (v > 10000)
+            v = 10000;
+        /* Params can't be negative */
+        if (v < 0)
+            v = 0;
         csiescseq.arg[csiescseq.narg++] = v;
         p = np;
         if (sep == ';' && *p == ':')
@@ -934,7 +941,7 @@ csihandle(void)
             ttywrite(vtiden, strlen(vtiden));
         break;
     case 'b': /* REP -- if last char is printable print it <n> more times */
-        LIMIT(csiescseq.arg[0], 1, 65535);
+        LIMIT(csiescseq.arg[0], 1, term.row * term.col);
         if (term.lastc)
             while (csiescseq.arg[0]-- > 0)
                 tputc(term.lastc);
@@ -1194,7 +1201,7 @@ strreset(void)
 void
 tputtab(int n)
 {
-    uint x = term.c.x;
+    int x = term.c.x;
 
     if (n > 0) {
         while (x < term.col && n--)
