@@ -102,7 +102,7 @@ static unsigned int cursorthickness = 2;
 static int bellvolume = 0;
 
 /* default TERM value */
-static char *termname = "st-256color";
+static char *termname = "xterm-256color";
 
 /* Terminal colors (16 first used in escape sequence) */
 static const char *colorname[] = {
@@ -170,7 +170,7 @@ static Shortcut shortcuts[] = {
 };
 
 /*
- * Special keys (change & recompile st.info accordingly)
+ * Special keys (must match the xterm-256color terminfo entry)
  *
  * Mask value:
  * * Use XK_ANY_MOD to match the key no matter modifiers state
@@ -1599,7 +1599,7 @@ run(void)
 int
 main(void)
 {
-    int cols = 80, rows = 25;
+    int cols = 80, rows = 24;
 
     xsetcursor(cursorshape);
 
