@@ -369,11 +369,9 @@ treset(void)
 {
     uint i;
 
-    term.c = (TCursor){{
-        .mode = ATTR_NULL,
-        .fg = defaultfg,
-        .bg = defaultbg
-    }, .x = 0, .y = 0, .state = CURSOR_DEFAULT};
+    memset(&term.c, 0, sizeof(term.c));
+    term.c.attr.fg = defaultfg;
+    term.c.attr.bg = defaultbg;
 
     memset(term.tabs, 0, term.col * sizeof(*term.tabs));
     for (i = tabspaces; i < term.col; i += tabspaces)
@@ -397,7 +395,9 @@ tnew(int col, int row)
 {
     int i;
 
-    term = (Term){ .c = { .attr = { .fg = defaultfg, .bg = defaultbg } } };
+    memset(&term, 0, sizeof(term));
+    term.c.attr.fg = defaultfg;
+    term.c.attr.bg = defaultbg;
     term.col = col;
     term.row = row;
     term.line = xmalloc(row * sizeof(Line));
@@ -1175,10 +1175,10 @@ strdump(void)
 void
 strreset(void)
 {
-    strescseq = (STREscape){
-        .buf = xrealloc(strescseq.buf, STR_BUF_SIZ),
-        .siz = STR_BUF_SIZ,
-    };
+    strescseq.type = 0;
+    strescseq.buf = xrealloc(strescseq.buf, STR_BUF_SIZ);
+    strescseq.siz = STR_BUF_SIZ;
+    strescseq.len = 0;
 }
 
 void
