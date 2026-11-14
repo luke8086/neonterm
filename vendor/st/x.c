@@ -33,7 +33,7 @@
 #include "win.h"
 
 
-/* types used in config.h */
+/* types used in settings below */
 typedef struct {
     uint mod;
     KeySym keysym;
@@ -55,7 +55,7 @@ typedef struct {
 #define XK_NO_MOD     0
 #define XK_SWITCH_MOD (1<<13|1<<14)
 
-/* function definitions used in config.h */
+/* function definitions used in settings below */
 static void numlock(const Arg *);
 static void sendbreak(const Arg *);
 
@@ -98,7 +98,7 @@ static unsigned int cursorthickness = 2;
 static int bellvolume = 0;
 
 /* default TERM value */
-char *termname = "st-256color";
+static char *termname = "st-256color";
 
 /* Terminal colors (16 first used in escape sequence) */
 static const char *colorname[] = {
@@ -1445,7 +1445,7 @@ kpress(XEvent *ev)
         }
     }
 
-    /* 2. custom keys from config.h */
+    /* 2. custom keys from key[] */
     if ((customkey = kmap(ksym, e->state))) {
         ttywrite(customkey, strlen(customkey), 1);
         return;
