@@ -32,6 +32,16 @@
 #include "st.h"
 #include "win.h"
 
+#define TIMEDIFF(t1, t2)        ((t1.tv_sec-t2.tv_sec)*1000 + \
+                (t1.tv_nsec-t2.tv_nsec)/1E6)
+
+typedef union {
+    int i;
+    uint ui;
+    float f;
+    const void *v;
+    const char *s;
+} Arg;
 
 /* types used in settings below */
 typedef struct {

@@ -19,8 +19,6 @@
 #define LIMIT(x, a, b)          (x) = (x) < (a) ? (a) : (x) > (b) ? (b) : (x)
 #define ATTRCMP(a, b)           ((a).mode != (b).mode || (a).fg != (b).fg || \
                 (a).bg != (b).bg)
-#define TIMEDIFF(t1, t2)        ((t1.tv_sec-t2.tv_sec)*1000 + \
-                (t1.tv_nsec-t2.tv_nsec)/1E6)
 #define MODBIT(x, set, bit)     ((set) ? ((x) |= (bit)) : ((x) &= ~(bit)))
 
 
@@ -56,14 +54,6 @@ typedef struct {
 } Glyph;
 
 typedef Glyph *Line;
-
-typedef union {
-    int i;
-    uint ui;
-    float f;
-    const void *v;
-    const char *s;
-} Arg;
 
 void die(const char *, ...);
 void redraw(void);
