@@ -91,12 +91,6 @@ static double minlatency = 2;
 static double maxlatency = 33;
 
 /*
- * blinking timeout (set to 0 to disable blinking) for the terminal blinking
- * attribute.
- */
-static unsigned int blinktimeout = 800;
-
-/*
  * thickness of underline and bar cursors
  */
 static unsigned int cursorthickness = 2;
@@ -1028,9 +1022,6 @@ xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int x, i
         bg = temp;
     }
 
-    if (base.mode & ATTR_BLINK && win.mode & MODE_BLINK)
-        fg = bg;
-
     if (base.mode & ATTR_INVISIBLE)
         fg = bg;
 
@@ -1546,13 +1537,13 @@ run(void)
     XEvent ev;
     fd_set rfd;
     int xfd = XConnectionNumber(xw.dpy), ttyfd, xev, drawing;
-    struct timespec seltv, *tv, now, lastblink, trigger;
+    struct timespec seltv, *tv, now, trigger;
     double timeout;
 
     ttyfd = ttynew("/bin/bash");
 	ttyresize();
 
-    for (timeout = -1, drawing = 0, lastblink = (struct timespec){0};;) {
+    for (timeout = -1, drawing = 0;;) {
         FD_ZERO(&rfd);
         FD_SET(ttyfd, &rfd);
         FD_SET(xfd, &rfd);
@@ -1606,17 +1597,6 @@ run(void)
 
         /* idle detected or maxlatency exhausted -> draw */
         timeout = -1;
-        if (blinktimeout && tattrset(ATTR_BLINK)) {
-            timeout = blinktimeout - TIMEDIFF(now, lastblink);
-            if (timeout <= 0) {
-                if (-timeout > blinktimeout) /* start visible */
-                    win.mode |= MODE_BLINK;
-                win.mode ^= MODE_BLINK;
-                tsetdirtattr(ATTR_BLINK);
-                lastblink = now;
-                timeout = blinktimeout;
-            }
-        }
 
         draw();
         XFlush(xw.dpy);

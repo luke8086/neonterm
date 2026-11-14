@@ -329,21 +329,6 @@ ttywrite(const char *s, size_t n, int may_echo)
     }
 }
 
-int
-tattrset(int attr)
-{
-    int i, j;
-
-    for (i = 0; i < term.row-1; i++) {
-        for (j = 0; j < term.col-1; j++) {
-            if (term.line[i][j].mode & attr)
-                return 1;
-        }
-    }
-
-    return 0;
-}
-
 void
 tsetdirt(int top, int bot)
 {
@@ -357,21 +342,6 @@ tsetdirt(int top, int bot)
 
     for (i = top; i <= bot; i++)
         term.dirty[i] = 1;
-}
-
-void
-tsetdirtattr(int attr)
-{
-    int i, j;
-
-    for (i = 0; i < term.row-1; i++) {
-        for (j = 0; j < term.col-1; j++) {
-            if (term.line[i][j].mode & attr) {
-                tsetdirt(i, i);
-                break;
-            }
-        }
-    }
 }
 
 void
@@ -730,7 +700,6 @@ tsetattr(const int *attr, int l)
                 ATTR_FAINT      |
                 ATTR_ITALIC     |
                 ATTR_UNDERLINE  |
-                ATTR_BLINK      |
                 ATTR_REVERSE    |
                 ATTR_INVISIBLE  |
                 ATTR_STRUCK     );
@@ -749,10 +718,8 @@ tsetattr(const int *attr, int l)
         case 4:
             term.c.attr.mode |= ATTR_UNDERLINE;
             break;
-        case 5: /* slow blink */
-            /* FALLTHROUGH */
-        case 6: /* rapid blink */
-            term.c.attr.mode |= ATTR_BLINK;
+        case 5: /* slow blink, unsupported */
+        case 6: /* rapid blink, unsupported */
             break;
         case 7:
             term.c.attr.mode |= ATTR_REVERSE;
@@ -772,8 +739,7 @@ tsetattr(const int *attr, int l)
         case 24:
             term.c.attr.mode &= ~ATTR_UNDERLINE;
             break;
-        case 25:
-            term.c.attr.mode &= ~ATTR_BLINK;
+        case 25: /* blink off, unsupported */
             break;
         case 27:
             term.c.attr.mode &= ~ATTR_REVERSE;

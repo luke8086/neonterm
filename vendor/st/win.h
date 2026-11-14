@@ -14,7 +14,6 @@ enum win_mode {
     MODE_HIDE        = 1 << 7,
     MODE_APPCURSOR   = 1 << 8,
     MODE_8BIT        = 1 << 10,
-    MODE_BLINK       = 1 << 11,
     MODE_NUMLOCK     = 1 << 17,
 };
 

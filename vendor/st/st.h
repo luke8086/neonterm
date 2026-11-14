@@ -28,7 +28,6 @@ enum glyph_attribute {
     ATTR_FAINT      = 1 << 1,
     ATTR_ITALIC     = 1 << 2,
     ATTR_UNDERLINE  = 1 << 3,
-    ATTR_BLINK      = 1 << 4,
     ATTR_REVERSE    = 1 << 5,
     ATTR_INVISIBLE  = 1 << 6,
     ATTR_STRUCK     = 1 << 7,
@@ -59,9 +58,7 @@ void die(const char *, ...);
 void redraw(void);
 void draw(void);
 
-int tattrset(int);
 void tnew(int, int);
-void tsetdirtattr(int);
 int twrite(const char *, int, int);
 void ttywrite(const char *, size_t, int);
 
