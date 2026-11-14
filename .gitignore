@@ -1,4 +1,5 @@
 /build/*
+/debug.log
 /neonterm.exe
 /NEONTERM.EXE
 /tmp/*
