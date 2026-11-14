@@ -36,7 +36,6 @@ enum term_mode {
     MODE_INSERT      = 1 << 1,
     MODE_ALTSCREEN   = 1 << 2,
     MODE_CRLF        = 1 << 3,
-    MODE_UTF8        = 1 << 6,
 };
 
 enum cursor_movement {
@@ -152,7 +151,6 @@ static void tsetmode(int, int, const int *, int);
 static void tfulldirt(void);
 static void tcontrolcode(uchar );
 static void tdectest(char );
-static void tdefutf8(char);
 static int32_t tdefcolor(const int *, int *, int);
 static void tdeftran(char);
 static void tstrsequence(uchar);
@@ -398,7 +396,7 @@ treset(void)
         term.tabs[i] = 1;
     term.top = 0;
     term.bot = term.row - 1;
-    term.mode = MODE_WRAP|MODE_UTF8;
+    term.mode = MODE_WRAP;
     memset(term.trantbl, CS_USA, sizeof(term.trantbl));
     term.charset = 0;
 
@@ -1217,15 +1215,6 @@ tputtab(int n)
 }
 
 void
-tdefutf8(char ascii)
-{
-    if (ascii == 'G')
-        term.mode |= MODE_UTF8;
-    else if (ascii == '@')
-        term.mode &= ~MODE_UTF8;
-}
-
-void
 tdeftran(char ascii)
 {
     static char cs[] = "0B";
@@ -1255,20 +1244,6 @@ tdectest(char c)
 void
 tstrsequence(uchar c)
 {
-    switch (c) {
-    case 0x90:   /* DCS -- Device Control String */
-        c = 'P';
-        break;
-    case 0x9f:   /* APC -- Application Program Command */
-        c = '_';
-        break;
-    case 0x9e:   /* PM -- Privacy Message */
-        c = '^';
-        break;
-    case 0x9d:   /* OSC -- Operating System Command */
-        c = ']';
-        break;
-    }
     strreset();
     strescseq.type = c;
     term.esc |= ESC_STR;
@@ -1322,52 +1297,8 @@ tcontrolcode(uchar ascii)
     case '\023': /* XOFF (IGNORED) */
     case 0177:   /* DEL (IGNORED) */
         return;
-    case 0x80:   /* TODO: PAD */
-    case 0x81:   /* TODO: HOP */
-    case 0x82:   /* TODO: BPH */
-    case 0x83:   /* TODO: NBH */
-    case 0x84:   /* TODO: IND */
-        break;
-    case 0x85:   /* NEL -- Next line */
-        tnewline(1); /* always go to first col */
-        break;
-    case 0x86:   /* TODO: SSA */
-    case 0x87:   /* TODO: ESA */
-        break;
-    case 0x88:   /* HTS -- Horizontal tab stop */
-        term.tabs[term.c.x] = 1;
-        break;
-    case 0x89:   /* TODO: HTJ */
-    case 0x8a:   /* TODO: VTS */
-    case 0x8b:   /* TODO: PLD */
-    case 0x8c:   /* TODO: PLU */
-    case 0x8d:   /* TODO: RI */
-    case 0x8e:   /* TODO: SS2 */
-    case 0x8f:   /* TODO: SS3 */
-    case 0x91:   /* TODO: PU1 */
-    case 0x92:   /* TODO: PU2 */
-    case 0x93:   /* TODO: STS */
-    case 0x94:   /* TODO: CCH */
-    case 0x95:   /* TODO: MW */
-    case 0x96:   /* TODO: SPA */
-    case 0x97:   /* TODO: EPA */
-    case 0x98:   /* TODO: SOS */
-    case 0x99:   /* TODO: SGCI */
-        break;
-    case 0x9a:   /* DECID -- Identify Terminal */
-        ttywrite(vtiden, strlen(vtiden));
-        break;
-    case 0x9b:   /* TODO: CSI */
-    case 0x9c:   /* TODO: ST */
-        break;
-    case 0x90:   /* DCS -- Device Control String */
-    case 0x9d:   /* OSC -- Operating System Command */
-    case 0x9e:   /* PM -- Privacy Message */
-    case 0x9f:   /* APC -- Application Program Command */
-        tstrsequence(ascii);
-        return;
     }
-    /* only CAN, SUB, \a and C1 chars interrupt a sequence */
+    /* only CAN, SUB and \a interrupt a sequence */
     term.esc &= ~(ESC_STR_END|ESC_STR);
 }
 
@@ -1466,7 +1397,7 @@ tputc(Rune u)
     Glyph *gp;
 
     control = ISCONTROL(u);
-    if (u < 127 || !IS_SET(MODE_UTF8)) {
+    if (u < 127) {
         c[0] = u;
         width = len = 1;
     } else {
@@ -1522,7 +1453,7 @@ check_control_code:
      */
     if (control) {
         /* in UTF-8 mode ignore handling C1 control characters */
-        if (IS_SET(MODE_UTF8) && ISCONTROLC1(u))
+        if (ISCONTROLC1(u))
             return;
         tcontrolcode(u);
         /*
@@ -1543,7 +1474,7 @@ check_control_code:
             }
             return;
         } else if (term.esc & ESC_UTF8) {
-            tdefutf8(u);
+            /* ignore */
         } else if (term.esc & ESC_ALTCHARSET) {
             tdeftran(u);
         } else if (term.esc & ESC_TEST) {
@@ -1610,15 +1541,10 @@ twrite(const char *buf, int buflen)
     int n;
 
     for (n = 0; n < buflen; n += charsize) {
-        if (IS_SET(MODE_UTF8)) {
-            /* process a complete utf8 char */
-            charsize = utf8decode(buf + n, &u, buflen - n);
-            if (charsize == 0)
-                break;
-        } else {
-            u = buf[n] & 0xFF;
-            charsize = 1;
-        }
+        /* process a complete utf8 char */
+        charsize = utf8decode(buf + n, &u, buflen - n);
+        if (charsize == 0)
+            break;
         tputc(u);
     }
     return n;
