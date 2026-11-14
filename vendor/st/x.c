@@ -495,7 +495,8 @@ static void ximdestroy(XIM, XPointer, XPointer);
 static int xicdestroy(XIC, XPointer, XPointer);
 static void xinit(int, int);
 static void xhints(void);
-static int xloadcolor(int, const char *, Color *);
+static int xloadcolor(int, Color *);
+static void xloadcols(void);
 static int xloadfont(Font *, FcPattern *);
 static void xloadfonts(const char *);
 static void xsetenv(void);
@@ -567,82 +568,41 @@ sixd_to_16bit(int x)
 }
 
 int
-xloadcolor(int i, const char *name, Color *ncolor)
+xloadcolor(int i, Color *ncolor)
 {
     XRenderColor color = { .alpha = 0xffff };
 
-    if (!name) {
-        if (BETWEEN(i, 16, 255)) { /* 256 color */
-            if (i < 6*6*6+16) { /* same colors as xterm */
-                color.red   = sixd_to_16bit( ((i-16)/36)%6 );
-                color.green = sixd_to_16bit( ((i-16)/6) %6 );
-                color.blue  = sixd_to_16bit( ((i-16)/1) %6 );
-            } else { /* greyscale */
-                color.red = 0x0808 + 0x0a0a * (i - (6*6*6+16));
-                color.green = color.blue = color.red;
-            }
-            return XftColorAllocValue(xw.dpy, xw.vis,
-                                      xw.cmap, &color, ncolor);
-        } else
-            name = colorname[i];
+    if (BETWEEN(i, 16, 255)) { /* 256 color */
+        if (i < 6*6*6+16) { /* same colors as xterm */
+            color.red   = sixd_to_16bit( ((i-16)/36)%6 );
+            color.green = sixd_to_16bit( ((i-16)/6) %6 );
+            color.blue  = sixd_to_16bit( ((i-16)/1) %6 );
+        } else { /* greyscale */
+            color.red = 0x0808 + 0x0a0a * (i - (6*6*6+16));
+            color.green = color.blue = color.red;
+        }
+        return XftColorAllocValue(xw.dpy, xw.vis,
+                                  xw.cmap, &color, ncolor);
     }
 
-    return XftColorAllocName(xw.dpy, xw.vis, xw.cmap, name, ncolor);
+    return XftColorAllocName(xw.dpy, xw.vis, xw.cmap, colorname[i], ncolor);
 }
 
 void
 xloadcols(void)
 {
     int i;
-    static int loaded;
-    Color *cp;
 
-    if (loaded) {
-        for (cp = dc.col; cp < &dc.col[dc.collen]; ++cp)
-            XftColorFree(xw.dpy, xw.vis, xw.cmap, cp);
-    } else {
-        dc.collen = MAX(LEN(colorname), 256);
-        dc.col = xmalloc(dc.collen * sizeof(Color));
-    }
+    dc.collen = MAX(LEN(colorname), 256);
+    dc.col = xmalloc(dc.collen * sizeof(Color));
 
     for (i = 0; i < dc.collen; i++)
-        if (!xloadcolor(i, NULL, &dc.col[i])) {
+        if (!xloadcolor(i, &dc.col[i])) {
             if (colorname[i])
                 die("could not allocate color '%s'\n", colorname[i]);
             else
                 die("could not allocate color %d\n", i);
         }
-    loaded = 1;
-}
-
-int
-xgetcolor(int x, unsigned char *r, unsigned char *g, unsigned char *b)
-{
-    if (!BETWEEN(x, 0, dc.collen - 1))
-        return 1;
-
-    *r = dc.col[x].color.red >> 8;
-    *g = dc.col[x].color.green >> 8;
-    *b = dc.col[x].color.blue >> 8;
-
-    return 0;
-}
-
-int
-xsetcolorname(int x, const char *name)
-{
-    Color ncolor;
-
-    if (!BETWEEN(x, 0, dc.collen - 1))
-        return 1;
-
-    if (!xloadcolor(x, name, &ncolor))
-        return 1;
-
-    XftColorFree(xw.dpy, xw.vis, xw.cmap, &dc.col[x]);
-    dc.col[x] = ncolor;
-
-    return 0;
 }
 
 /*

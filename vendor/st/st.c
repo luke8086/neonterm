@@ -24,7 +24,6 @@
 #define ESC_BUF_SIZ   (128*UTF_SIZ)
 #define ESC_ARG_SIZ   16
 #define STR_BUF_SIZ   ESC_BUF_SIZ
-#define STR_ARG_SIZ   ESC_ARG_SIZ
 
 /* macros */
 #define IS_SET(flag)            ((term.mode & (flag)) != 0)
@@ -118,19 +117,15 @@ typedef struct {
     char *buf;             /* allocated raw string */
     size_t siz;            /* allocation size */
     size_t len;            /* raw string length */
-    char *args[STR_ARG_SIZ];
-    int narg;              /* nb of args */
 } STREscape;
 
 static void csidump(void);
 static void csihandle(void);
 static void csiparse(void);
 static void csireset(void);
-static void osc_color_response(int, int, int);
 static int eschandle(uchar);
 static void strdump(void);
 static void strhandle(void);
-static void strparse(void);
 static void strreset(void);
 
 static void tclearregion(int, int, int, int);
@@ -195,11 +190,10 @@ static unsigned int tabspaces = 8; /* must be > 0 */
 
 /*
  * Default colors (colorname index)
- * foreground, background, cursor
+ * foreground, background
  */
 static unsigned int defaultfg = 258;
 static unsigned int defaultbg = 259;
-static unsigned int defaultcs = 256;
 
 static const uchar utfbyte[UTF_SIZ + 1] = {0x80,    0, 0xC0, 0xE0, 0xF0};
 static const uchar utfmask[UTF_SIZ + 1] = {0xC0, 0x80, 0xE0, 0xF0, 0xF8};
@@ -1169,106 +1163,11 @@ csireset(void)
 }
 
 void
-osc_color_response(int num, int index, int is_osc4)
-{
-    int n;
-    char buf[32];
-    unsigned char r, g, b;
-
-    if (xgetcolor(is_osc4 ? num : index, &r, &g, &b)) {
-        fprintf(stderr, "erresc: failed to fetch %s color %d\n",
-                is_osc4 ? "osc4" : "osc",
-                is_osc4 ? num : index);
-        return;
-    }
-
-    n = snprintf(buf, sizeof buf, "\033]%s%d;rgb:%02x%02x/%02x%02x/%02x%02x\007",
-                 is_osc4 ? "4;" : "", num, r, r, g, g, b, b);
-    if (n < 0 || n >= sizeof(buf)) {
-        fprintf(stderr, "error: %s while printing %s response\n",
-                n < 0 ? "snprintf failed" : "truncation occurred",
-                is_osc4 ? "osc4" : "osc");
-    } else {
-        ttywrite(buf, n, 1);
-    }
-}
-
-void
 strhandle(void)
 {
-    char *p = NULL;
-    int j, narg, par;
-    const struct { int idx; char *str; } osc_table[] = {
-        { defaultfg, "foreground" },
-        { defaultbg, "background" },
-        { defaultcs, "cursor" }
-    };
-
     term.esc &= ~(ESC_STR_END|ESC_STR);
-    strparse();
-    par = (narg = strescseq.narg) ? atoi(strescseq.args[0]) : 0;
 
     switch (strescseq.type) {
-    case ']': /* OSC -- Operating System Command */
-        switch (par) {
-        case 10: /* set dynamic VT100 text foreground color */
-        case 11: /* set dynamic VT100 text background color */
-        case 12: /* set dynamic text cursor color */
-            if (narg < 2)
-                break;
-            p = strescseq.args[1];
-            if ((j = par - 10) < 0 || j >= LEN(osc_table))
-                break; /* shouldn't be possible */
-
-            if (!strcmp(p, "?")) {
-                osc_color_response(par, osc_table[j].idx, 0);
-            } else if (xsetcolorname(osc_table[j].idx, p)) {
-                fprintf(stderr, "erresc: invalid %s color: %s\n",
-                        osc_table[j].str, p);
-            } else {
-                tfulldirt();
-            }
-            return;
-        case 4: /* color set */
-            if (narg < 3)
-                break;
-            p = strescseq.args[2];
-            /* FALLTHROUGH */
-        case 104: /* color reset */
-            j = (narg > 1) ? atoi(strescseq.args[1]) : -1;
-
-            if (p && !strcmp(p, "?")) {
-                osc_color_response(j, 0, 1);
-            } else if (xsetcolorname(j, p)) {
-                if (par == 104 && narg <= 1) {
-                    xloadcols();
-                    return; /* color reset without parameter */
-                }
-                fprintf(stderr, "erresc: invalid color j=%d, p=%s\n",
-                        j, p ? p : "(null)");
-            } else {
-                /*
-                 * TODO if defaultbg color is changed, borders
-                 * are dirty
-                 */
-                tfulldirt();
-            }
-            return;
-        case 110: /* reset dynamic VT100 text foreground color */
-        case 111: /* reset dynamic VT100 text background color */
-        case 112: /* reset dynamic text cursor color */
-            if (narg != 1)
-                break;
-            if ((j = par - 110) < 0 || j >= LEN(osc_table))
-                break; /* shouldn't be possible */
-            if (xsetcolorname(osc_table[j].idx, NULL)) {
-                fprintf(stderr, "erresc: %s color not found\n", osc_table[j].str);
-            } else {
-                tfulldirt();
-            }
-            return;
-        }
-        break;
     case 'k': /* old title set compatibility */
     case 'P': /* DCS -- Device Control String */
     case '_': /* APC -- Application Program Command */
@@ -1278,28 +1177,6 @@ strhandle(void)
 
     fprintf(stderr, "erresc: unknown str ");
     strdump();
-}
-
-void
-strparse(void)
-{
-    int c;
-    char *p = strescseq.buf;
-
-    strescseq.narg = 0;
-    strescseq.buf[strescseq.len] = '\0';
-
-    if (*p == '\0')
-        return;
-
-    while (strescseq.narg < STR_ARG_SIZ) {
-        strescseq.args[strescseq.narg++] = p;
-        while ((c = *p) != ';' && c != '\0')
-            ++p;
-        if (c == '\0')
-            return;
-        *p++ = '\0';
-    }
 }
 
 void
@@ -1570,7 +1447,6 @@ eschandle(uchar ascii)
         break;
     case 'c': /* RIS -- Reset to initial state */
         treset();
-        xloadcols();
         xsetmode(0, MODE_HIDE);
         break;
     case '=': /* DECPAM -- Application keypad */
