@@ -150,7 +150,7 @@ static void tsetmode(int, int, const int *, int);
 static void tfulldirt(void);
 static void tcontrolcode(uchar );
 static void tdectest(char );
-static int32_t tdefcolor(const int *, int *, int);
+static int tdefcolor(const int *, int *, int);
 static void tdeftran(char);
 static void tstrsequence(uchar);
 
@@ -664,10 +664,10 @@ tdeleteline(int n)
         tscrollup(term.c.y, n);
 }
 
-int32_t
+int
 tdefcolor(const int *attr, int *npar, int l)
 {
-    int32_t idx = -1;
+    int idx = -1;
 
     switch (attr[*npar + 1]) {
     case 2: /* direct color in RGB space, unsupported */
@@ -709,7 +709,7 @@ void
 tsetattr(const int *attr, int l)
 {
     int i;
-    int32_t idx;
+    int idx;
 
     for (i = 0; i < l; i++) {
         switch (attr[i]) {

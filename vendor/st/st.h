@@ -48,8 +48,8 @@ typedef uint_least32_t Rune;
 typedef struct {
     Rune u;           /* character code */
     ushort mode;      /* attribute flags */
-    uint32_t fg;      /* foreground  */
-    uint32_t bg;      /* background  */
+    uint16_t fg;      /* foreground  */
+    uint16_t bg;      /* background  */
 } Glyph;
 
 typedef Glyph *Line;
