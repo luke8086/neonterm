@@ -59,8 +59,8 @@ void redraw(void);
 void draw(void);
 
 void tnew(int, int);
-int twrite(const char *, int, int);
-void ttywrite(const char *, size_t, int);
+int twrite(const char *, int);
+void ttywrite(const char *, size_t);
 
 size_t utf8encode(Rune, char *);
 

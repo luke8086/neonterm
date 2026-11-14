@@ -1299,7 +1299,7 @@ kpress(XEvent *ev)
 
     /* 2. custom keys from key[] */
     if ((customkey = kmap(ksym, e->state))) {
-        ttywrite(customkey, strlen(customkey), 1);
+        ttywrite(customkey, strlen(customkey));
         return;
     }
 
@@ -1318,7 +1318,7 @@ kpress(XEvent *ev)
             len = 2;
         }
     }
-    ttywrite(buf, len, 1);
+    ttywrite(buf, len);
 }
 
 void
@@ -1438,7 +1438,7 @@ ttyread(void)
         die("couldn't read from shell: %s\n", strerror(errno));
     default:
         buflen += ret;
-        written = twrite(buf, buflen, 0);
+        written = twrite(buf, buflen);
         buflen -= written;
         /* keep any incomplete UTF-8 byte sequence for the next call */
         if (buflen > 0)

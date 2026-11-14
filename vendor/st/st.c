@@ -36,7 +36,6 @@ enum term_mode {
     MODE_INSERT      = 1 << 1,
     MODE_ALTSCREEN   = 1 << 2,
     MODE_CRLF        = 1 << 3,
-    MODE_ECHO        = 1 << 4,
     MODE_UTF8        = 1 << 6,
 };
 
@@ -326,12 +325,9 @@ tdebug(const char *fmt, ...)
 }
 
 void
-ttywrite(const char *s, size_t n, int may_echo)
+ttywrite(const char *s, size_t n)
 {
     const char *next;
-
-    if (may_echo && IS_SET(MODE_ECHO))
-        twrite(s, n, 1);
 
     if (!IS_SET(MODE_CRLF)) {
         ttywriteraw(s, n);
@@ -900,8 +896,7 @@ tsetmode(int priv, int set, const int *args, int narg)
             case 4:  /* IRM -- Insertion-replacement */
                 MODBIT(term.mode, set, MODE_INSERT);
                 break;
-            case 12: /* SRM -- Send/Receive */
-                MODBIT(term.mode, !set, MODE_ECHO);
+            case 12: /* SRM -- Send/Receive (IGNORED) */
                 break;
             case 20: /* LNM -- Linefeed/new line */
                 MODBIT(term.mode, set, MODE_CRLF);
@@ -944,7 +939,7 @@ csihandle(void)
         break;
     case 'c': /* DA -- Device Attributes */
         if (csiescseq.arg[0] == 0)
-            ttywrite(vtiden, strlen(vtiden), 0);
+            ttywrite(vtiden, strlen(vtiden));
         break;
     case 'b': /* REP -- if last char is printable print it <n> more times */
         LIMIT(csiescseq.arg[0], 1, 65535);
@@ -1077,12 +1072,12 @@ csihandle(void)
     case 'n': /* DSR -- Device Status Report */
         switch (csiescseq.arg[0]) {
         case 5: /* Status Report "OK" `0n` */
-            ttywrite("\033[0n", sizeof("\033[0n") - 1, 0);
+            ttywrite("\033[0n", sizeof("\033[0n") - 1);
             break;
         case 6: /* Report Cursor Position (CPR) "<row>;<column>R" */
             len = snprintf(buf, sizeof(buf), "\033[%i;%iR",
                            term.c.y+1, term.c.x+1);
-            ttywrite(buf, len, 0);
+            ttywrite(buf, len);
             break;
         default:
             goto unknown;
@@ -1360,7 +1355,7 @@ tcontrolcode(uchar ascii)
     case 0x99:   /* TODO: SGCI */
         break;
     case 0x9a:   /* DECID -- Identify Terminal */
-        ttywrite(vtiden, strlen(vtiden), 0);
+        ttywrite(vtiden, strlen(vtiden));
         break;
     case 0x9b:   /* TODO: CSI */
     case 0x9c:   /* TODO: ST */
@@ -1432,7 +1427,7 @@ eschandle(uchar ascii)
         }
         break;
     case 'Z': /* DECID -- Identify Terminal */
-        ttywrite(vtiden, strlen(vtiden), 0);
+        ttywrite(vtiden, strlen(vtiden));
         break;
     case 'c': /* RIS -- Reset to initial state */
         treset();
@@ -1608,7 +1603,7 @@ check_control_code:
 }
 
 int
-twrite(const char *buf, int buflen, int show_ctrl)
+twrite(const char *buf, int buflen)
 {
     int charsize;
     Rune u;
@@ -1623,16 +1618,6 @@ twrite(const char *buf, int buflen, int show_ctrl)
         } else {
             u = buf[n] & 0xFF;
             charsize = 1;
-        }
-        if (show_ctrl && ISCONTROL(u)) {
-            if (u & 0x80) {
-                u &= 0x7f;
-                tputc('^');
-                tputc('[');
-            } else if (u != '\n' && u != '\r' && u != '\t') {
-                u ^= 0x40;
-                tputc('^');
-            }
         }
         tputc(u);
     }
