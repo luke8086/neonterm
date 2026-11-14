@@ -26,4 +26,3 @@ void xfinishdraw(void);
 int xsetcursor(int);
 void xsetmode(int, unsigned int);
 int xstartdraw(void);
-void xximspot(int, int);

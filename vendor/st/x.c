@@ -458,12 +458,6 @@ typedef struct {
     Drawable buf;
     GlyphFontSpec *specbuf; /* font spec buffer used for rendering */
     Atom wmdeletewin, netwmpid;
-    struct {
-        XIM xim;
-        XIC xic;
-        XPoint spot;
-        XVaNestedList spotlist;
-    } ime;
     Draw draw;
     Visual *vis;
     XSetWindowAttributes attrs;
@@ -499,10 +493,6 @@ static int xmakeglyphfontspecs(XftGlyphFontSpec *, const Glyph *, int, int, int)
 static void xdrawglyphfontspecs(const XftGlyphFontSpec *, Glyph, int, int, int);
 static void xdrawglyph(Glyph, int, int);
 static void xclear(int, int, int, int);
-static int ximopen(Display *);
-static void ximinstantiate(Display *, XPointer, XPointer);
-static void ximdestroy(XIM, XPointer, XPointer);
-static int xicdestroy(XIC, XPointer, XPointer);
 static void xinit(int, int);
 static void xhints(void);
 static int xloadcolor(int, Color *);
@@ -516,7 +506,6 @@ static void visibility(XEvent *);
 static void unmap(XEvent *);
 static void kpress(XEvent *);
 static void cmessage(XEvent *);
-static void focus(XEvent *);
 static char *kmap(KeySym, uint);
 static int match(uint, uint);
 
@@ -534,8 +523,6 @@ static void (*handler[LASTEvent])(XEvent *) = {
     [VisibilityNotify] = visibility,
     [UnmapNotify] = unmap,
     [Expose] = expose,
-    [FocusIn] = focus,
-    [FocusOut] = focus,
 };
 
 /* Globals */
@@ -775,60 +762,6 @@ xloadfonts(const char *fontstr)
     FcPatternDestroy(pattern);
 }
 
-int
-ximopen(Display *dpy)
-{
-    XIMCallback imdestroy = { .client_data = NULL, .callback = ximdestroy };
-    XICCallback icdestroy = { .client_data = NULL, .callback = xicdestroy };
-
-    xw.ime.xim = XOpenIM(xw.dpy, NULL, NULL, NULL);
-    if (xw.ime.xim == NULL)
-        return 0;
-
-    if (XSetIMValues(xw.ime.xim, XNDestroyCallback, &imdestroy, NULL))
-        fprintf(stderr, "XSetIMValues: "
-                        "Could not set XNDestroyCallback.\n");
-
-    xw.ime.spotlist = XVaCreateNestedList(0, XNSpotLocation, &xw.ime.spot,
-                                          NULL);
-
-    if (xw.ime.xic == NULL) {
-        xw.ime.xic = XCreateIC(xw.ime.xim, XNInputStyle,
-                               XIMPreeditNothing | XIMStatusNothing,
-                               XNClientWindow, xw.win,
-                               XNDestroyCallback, &icdestroy,
-                               NULL);
-    }
-    if (xw.ime.xic == NULL)
-        fprintf(stderr, "XCreateIC: Could not create input context.\n");
-
-    return 1;
-}
-
-void
-ximinstantiate(Display *dpy, XPointer client, XPointer call)
-{
-    if (ximopen(dpy))
-        XUnregisterIMInstantiateCallback(xw.dpy, NULL, NULL, NULL,
-                                         ximinstantiate, NULL);
-}
-
-void
-ximdestroy(XIM xim, XPointer client, XPointer call)
-{
-    xw.ime.xim = NULL;
-    XRegisterIMInstantiateCallback(xw.dpy, NULL, NULL, NULL,
-                                   ximinstantiate, NULL);
-    XFree(xw.ime.spotlist);
-}
-
-int
-xicdestroy(XIC xim, XPointer client, XPointer call)
-{
-    xw.ime.xic = NULL;
-    return 1;
-}
-
 void
 xinit(int cols, int rows)
 {
@@ -859,7 +792,7 @@ xinit(int cols, int rows)
     xw.attrs.background_pixel = dc.col[defaultbg].pixel;
     xw.attrs.border_pixel = dc.col[defaultbg].pixel;
     xw.attrs.bit_gravity = NorthWestGravity;
-    xw.attrs.event_mask = FocusChangeMask | KeyPressMask | KeyReleaseMask
+    xw.attrs.event_mask = KeyPressMask | KeyReleaseMask
         | ExposureMask | VisibilityChangeMask | StructureNotifyMask;
     xw.attrs.colormap = xw.cmap;
 
@@ -882,12 +815,6 @@ xinit(int cols, int rows)
 
     /* Xft rendering context */
     xw.draw = XftDrawCreate(xw.dpy, xw.buf, xw.vis, xw.cmap);
-
-    /* input methods */
-    if (!ximopen(xw.dpy)) {
-        XRegisterIMInstantiateCallback(xw.dpy, NULL, NULL, NULL,
-                                           ximinstantiate, NULL);
-    }
 
     xw.wmdeletewin = XInternAtom(xw.dpy, "WM_DELETE_WINDOW", False);
     XSetWMProtocols(xw.dpy, xw.win, &xw.wmdeletewin, 1);
@@ -1270,18 +1197,6 @@ xfinishdraw(void)
 }
 
 void
-xximspot(int x, int y)
-{
-    if (xw.ime.xic == NULL)
-        return;
-
-    xw.ime.spot.x = borderpx + x * win.cw;
-    xw.ime.spot.y = borderpx + (y + 1) * win.ch;
-
-    XSetICValues(xw.ime.xic, XNPreeditAttributes, xw.ime.spotlist, NULL);
-}
-
-void
 expose(XEvent *ev)
 {
     redraw();
@@ -1324,23 +1239,6 @@ xbell(void)
 {
     if (bellvolume)
         XkbBell(xw.dpy, xw.win, bellvolume, (Atom)NULL);
-}
-
-void
-focus(XEvent *ev)
-{
-    XFocusChangeEvent *e = &ev->xfocus;
-
-    if (e->mode == NotifyGrab)
-        return;
-
-    if (ev->type == FocusIn) {
-        if (xw.ime.xic)
-            XSetICFocus(xw.ime.xic);
-    } else {
-        if (xw.ime.xic)
-            XUnsetICFocus(xw.ime.xic);
-    }
 }
 
 int
@@ -1394,19 +1292,12 @@ kpress(XEvent *ev)
     char buf[64], *customkey;
     int len;
     Rune c;
-    Status status;
     Shortcut *bp;
 
     if (IS_SET(MODE_KBDLOCK))
         return;
 
-    if (xw.ime.xic) {
-        len = XmbLookupString(xw.ime.xic, e, buf, sizeof buf, &ksym, &status);
-        if (status == XBufferOverflow)
-            return;
-    } else {
-        len = XLookupString(e, buf, sizeof buf, &ksym, NULL);
-    }
+    len = XLookupString(e, buf, sizeof buf, &ksym, NULL);
     /* 1. shortcuts */
     for (bp = shortcuts; bp < shortcuts + LEN(shortcuts); bp++) {
         if (ksym == bp->keysym && match(bp->mod, e->state)) {
@@ -1421,7 +1312,7 @@ kpress(XEvent *ev)
         return;
     }
 
-    /* 3. composed string from input method */
+    /* 3. string from keyboard mapping */
     if (len == 0)
         return;
     if (len == 1 && e->state & Mod1Mask) {
@@ -1687,8 +1578,6 @@ run(void)
         while (XPending(xw.dpy)) {
             xev = 1;
             XNextEvent(xw.dpy, &ev);
-            if (XFilterEvent(&ev, None))
-                continue;
             if (handler[ev.type])
                 (handler[ev.type])(&ev);
         }
@@ -1743,7 +1632,6 @@ main(void)
     xsetcursor(cursorshape);
 
     setlocale(LC_CTYPE, "");
-    XSetLocaleModifiers("");
     tnew(cols, rows);
     xinit(cols, rows);
     xsetenv();
