@@ -62,7 +62,6 @@ void tnew(int, int);
 int twrite(const char *, int);
 void ttywrite(const char *, size_t);
 
-size_t utf8encode(Rune, char *);
 
 void *xmalloc(size_t);
 void *xrealloc(void *, size_t);

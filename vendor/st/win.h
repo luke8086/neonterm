@@ -13,7 +13,6 @@ enum win_mode {
     MODE_KBDLOCK     = 1 << 6,
     MODE_HIDE        = 1 << 7,
     MODE_APPCURSOR   = 1 << 8,
-    MODE_8BIT        = 1 << 10,
     MODE_NUMLOCK     = 1 << 17,
 };
 

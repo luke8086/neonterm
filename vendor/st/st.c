@@ -159,6 +159,7 @@ static void drawregion(int, int, int, int);
 
 static size_t utf8decode(const char *, Rune *, size_t);
 static Rune utf8decodebyte(char, size_t *);
+static size_t utf8encode(Rune, char *);
 static char utf8encodebyte(Rune, size_t);
 static size_t utf8validate(Rune *, size_t);
 
@@ -857,8 +858,7 @@ tsetmode(int priv, int set, const int *args, int narg)
             case 25: /* DECTCEM -- Text Cursor Enable Mode */
                 xsetmode(!set, MODE_HIDE);
                 break;
-            case 1034: /* 1034: enable 8-bit mode for keyboard input */
-                xsetmode(set, MODE_8BIT);
+            case 1034: /* 1034: enable 8-bit mode for keyboard input (IGNORED) */
                 break;
             case 1049: /* swap screen & set/restore cursor as xterm */
                 tcursor((set) ? CURSOR_SAVE : CURSOR_LOAD);
