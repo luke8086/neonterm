@@ -119,6 +119,8 @@ typedef struct {
     size_t len;            /* raw string length */
 } STREscape;
 
+static void tdebug(const char *, ...);
+
 static void csidump(void);
 static void csihandle(void);
 static void csiparse(void);
@@ -299,6 +301,28 @@ die(const char *errstr, ...)
     vfprintf(stderr, errstr, ap);
     va_end(ap);
     exit(1);
+}
+
+void
+tdebug(const char *fmt, ...)
+{
+    static FILE *f = NULL;
+    static int failed = 0;
+    va_list ap;
+
+    if (!f && !failed && !(f = fopen("debug.log", "w"))) {
+        failed = 1;
+    }
+
+    if (!f) {
+        return;
+    }
+
+    va_start(ap, fmt);
+    vfprintf(f, fmt, ap);
+    va_end(ap);
+
+    fflush(f);
 }
 
 void
@@ -652,7 +676,7 @@ tdefcolor(const int *attr, int *npar, int l)
     switch (attr[*npar + 1]) {
     case 2: /* direct color in RGB space, unsupported */
         if (*npar + 4 >= l) {
-            fprintf(stderr,
+            tdebug(
                 "erresc(38): Incorrect number of parameters (%d)\n",
                 *npar);
             break;
@@ -662,14 +686,14 @@ tdefcolor(const int *attr, int *npar, int l)
         break;
     case 5: /* indexed color */
         if (*npar + 2 >= l) {
-            fprintf(stderr,
+            tdebug(
                 "erresc(38): Incorrect number of parameters (%d)\n",
                 *npar);
             break;
         }
         *npar += 2;
         if (!BETWEEN(attr[*npar], 0, 255))
-            fprintf(stderr, "erresc: bad fgcolor %d\n", attr[*npar]);
+            tdebug("erresc: bad fgcolor %d\n", attr[*npar]);
         else
             idx = attr[*npar];
         break;
@@ -678,8 +702,7 @@ tdefcolor(const int *attr, int *npar, int l)
     case 3: /* direct color in CMY space */
     case 4: /* direct color in CMYK space */
     default:
-        fprintf(stderr,
-                "erresc(38): gfx attr %d unknown\n", attr[*npar]);
+        tdebug("erresc(38): gfx attr %d unknown\n", attr[*npar]);
         break;
     }
 
@@ -780,7 +803,7 @@ tsetattr(const int *attr, int l)
             } else if (BETWEEN(attr[i], 100, 107)) {
                 term.c.attr.bg = attr[i] - 100 + 8;
             } else {
-                fprintf(stderr,
+                tdebug(
                     "erresc(default): gfx attr %d unknown\n",
                     attr[i]);
                 csidump();
@@ -862,7 +885,7 @@ tsetmode(int priv, int set, const int *args, int narg)
                 tcursor((set) ? CURSOR_SAVE : CURSOR_LOAD);
                 break;
             default:
-                fprintf(stderr,
+                tdebug(
                     "erresc: unknown private set/reset mode %d\n",
                     *args);
                 break;
@@ -884,7 +907,7 @@ tsetmode(int priv, int set, const int *args, int narg)
                 MODBIT(term.mode, set, MODE_CRLF);
                 break;
             default:
-                fprintf(stderr,
+                tdebug(
                     "erresc: unknown set/reset mode %d\n",
                     *args);
                 break;
@@ -902,7 +925,7 @@ csihandle(void)
     switch (csiescseq.mode[0]) {
     default:
     unknown:
-        fprintf(stderr, "erresc: unknown csi ");
+        tdebug("erresc: unknown csi ");
         csidump();
         /* die(""); */
         break;
@@ -1104,22 +1127,22 @@ csidump(void)
     size_t i;
     uint c;
 
-    fprintf(stderr, "ESC[");
+    tdebug("ESC[");
     for (i = 0; i < csiescseq.len; i++) {
         c = csiescseq.buf[i] & 0xff;
         if (isprint(c)) {
-            putc(c, stderr);
+            tdebug("%c", c);
         } else if (c == '\n') {
-            fprintf(stderr, "(\\n)");
+            tdebug("(\\n)");
         } else if (c == '\r') {
-            fprintf(stderr, "(\\r)");
+            tdebug("(\\r)");
         } else if (c == 0x1b) {
-            fprintf(stderr, "(\\e)");
+            tdebug("(\\e)");
         } else {
-            fprintf(stderr, "(%02x)", c);
+            tdebug("(%02x)", c);
         }
     }
-    putc('\n', stderr);
+    tdebug("\n");
 }
 
 void
@@ -1141,7 +1164,7 @@ strhandle(void)
         return;
     }
 
-    fprintf(stderr, "erresc: unknown str ");
+    tdebug("erresc: unknown str ");
     strdump();
 }
 
@@ -1151,25 +1174,25 @@ strdump(void)
     size_t i;
     uint c;
 
-    fprintf(stderr, "ESC%c", strescseq.type);
+    tdebug("ESC%c", strescseq.type);
     for (i = 0; i < strescseq.len; i++) {
         c = strescseq.buf[i] & 0xff;
         if (c == '\0') {
-            putc('\n', stderr);
+            tdebug("\n");
             return;
         } else if (isprint(c)) {
-            putc(c, stderr);
+            tdebug("%c", c);
         } else if (c == '\n') {
-            fprintf(stderr, "(\\n)");
+            tdebug("(\\n)");
         } else if (c == '\r') {
-            fprintf(stderr, "(\\r)");
+            tdebug("(\\r)");
         } else if (c == 0x1b) {
-            fprintf(stderr, "(\\e)");
+            tdebug("(\\e)");
         } else {
-            fprintf(stderr, "(%02x)", c);
+            tdebug("(%02x)", c);
         }
     }
-    fprintf(stderr, "ESC\\\n");
+    tdebug("ESC\\\n");
 }
 
 void
@@ -1215,7 +1238,7 @@ tdeftran(char ascii)
     char *p;
 
     if ((p = strchr(cs, ascii)) == NULL) {
-        fprintf(stderr, "esc unhandled charset: ESC ( %c\n", ascii);
+        tdebug("esc unhandled charset: ESC ( %c\n", ascii);
     } else {
         term.trantbl[term.icharset] = vcs[p - cs];
     }
@@ -1432,7 +1455,7 @@ eschandle(uchar ascii)
             strhandle();
         break;
     default:
-        fprintf(stderr, "erresc: unknown sequence ESC 0x%02X '%c'\n",
+        tdebug("erresc: unknown sequence ESC 0x%02X '%c'\n",
             (uchar) ascii, isprint(ascii)? ascii:'.');
         break;
     }
