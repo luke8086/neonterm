@@ -822,7 +822,7 @@ xinit(int cols, int rows)
 
     xw.netwmpid = XInternAtom(xw.dpy, "_NET_WM_PID", False);
     XChangeProperty(xw.dpy, xw.win, xw.netwmpid, XA_CARDINAL, 32,
-            PropModeReplace, (uchar *)&thispid, 1);
+            PropModeReplace, (unsigned char *)&thispid, 1);
 
     win.mode = MODE_NUMLOCK;
     xhints();

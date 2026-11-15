@@ -126,7 +126,7 @@ static void csidump(void);
 static void csihandle(void);
 static void csiparse(void);
 static void csireset(void);
-static int eschandle(uchar);
+static int eschandle(unsigned char);
 static void strdump(void);
 static void strhandle(void);
 static void strreset(void);
@@ -152,11 +152,11 @@ static void tsetscroll(int, int);
 static void tswapscreen(void);
 static void tsetmode(int, int, const int *, int);
 static void tfulldirt(void);
-static void tcontrolcode(uchar );
+static void tcontrolcode(unsigned char);
 static void tdectest(char );
 static int tdefcolor(const int *, int *, int);
 static void tdeftran(char);
-static void tstrsequence(uchar);
+static void tstrsequence(unsigned char);
 
 static void drawregion(int, int, int, int);
 
@@ -192,8 +192,8 @@ static unsigned int tabspaces = 8; /* must be > 0 */
 static unsigned int defaultfg = 258;
 static unsigned int defaultbg = 259;
 
-static const uchar utfbyte[UTF_SIZ + 1] = {0x80,    0, 0xC0, 0xE0, 0xF0};
-static const uchar utfmask[UTF_SIZ + 1] = {0xC0, 0x80, 0xE0, 0xF0, 0xF8};
+static const uint8_t utfbyte[UTF_SIZ + 1] = {0x80,    0, 0xC0, 0xE0, 0xF0};
+static const uint8_t utfmask[UTF_SIZ + 1] = {0xC0, 0x80, 0xE0, 0xF0, 0xF8};
 static const rune_t utfmin[UTF_SIZ + 1] = {       0,    0,  0x80,  0x800,  0x10000};
 static const rune_t utfmax[UTF_SIZ + 1] = {0x10FFFF, 0x7F, 0x7FF, 0xFFFF, 0x10FFFF};
 
@@ -246,8 +246,8 @@ rune_t
 utf8decodebyte(char c, size_t *i)
 {
     for (*i = 0; *i < LEN(utfmask); ++(*i))
-        if (((uchar)c & utfmask[*i]) == utfbyte[*i])
-            return (uchar)c & ~utfmask[*i];
+        if (((uint8_t)c & utfmask[*i]) == utfbyte[*i])
+            return (uint8_t)c & ~utfmask[*i];
 
     return 0;
 }
@@ -1247,7 +1247,7 @@ tdectest(char c)
 }
 
 void
-tstrsequence(uchar c)
+tstrsequence(unsigned char c)
 {
     strreset();
     strescseq.type = c;
@@ -1255,7 +1255,7 @@ tstrsequence(uchar c)
 }
 
 void
-tcontrolcode(uchar ascii)
+tcontrolcode(unsigned char ascii)
 {
     switch (ascii) {
     case '\t':   /* HT */
@@ -1312,7 +1312,7 @@ tcontrolcode(uchar ascii)
  * more characters for this sequence, otherwise 0
  */
 int
-eschandle(uchar ascii)
+eschandle(unsigned char ascii)
 {
     switch (ascii) {
     case '[':
@@ -1387,7 +1387,7 @@ eschandle(uchar ascii)
         break;
     default:
         tdebug("erresc: unknown sequence ESC 0x%02X '%c'\n",
-            (uchar) ascii, isprint(ascii)? ascii:'.');
+            (unsigned char) ascii, isprint(ascii)? ascii:'.');
         break;
     }
     return 1;
