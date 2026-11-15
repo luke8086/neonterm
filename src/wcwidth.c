@@ -7,7 +7,7 @@
 
 #include <stdint.h>
 
-#include "st.h"
+#include "./common.h"
 
 #define COUNT_OF(a) (sizeof(a) / sizeof(a)[0])
 

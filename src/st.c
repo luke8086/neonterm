@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "st.h"
+#include "./common.h"
 
 /* Arbitrary sizes */
 #define UTF_INVALID   0xFFFD

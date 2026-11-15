@@ -10,9 +10,9 @@ all: neonterm.exe .SYMBOLIC
 .c.obj:
 	$(CC) $(CFLAGS) -fo=$@ -fr=$^*.err $[@
 
-build\main.obj: src\main.c src\common.h src\st.h
-build\st.obj: src\st.c src\st.h
-build\wcwidth.obj: src\wcwidth.c src\st.h
+build\main.obj: src\main.c src\common.h
+build\st.obj: src\st.c src\common.h
+build\wcwidth.obj: src\wcwidth.c src\common.h
 
 neonterm.exe: $(OBJS)
 	%create build\neonterm.lnk
