@@ -79,7 +79,7 @@ typedef struct {
     int x;
     int y;
     char state;
-} TCursor;
+} cursor_st;
 
 /* Internal representation of the screen */
 typedef struct {
@@ -88,7 +88,7 @@ typedef struct {
     cell_st **line; /* screen */
     cell_st **alt;  /* alternate screen */
     int *dirty;   /* dirtyness of lines */
-    TCursor c;    /* cursor */
+    cursor_st c;    /* cursor */
     int ocx;      /* old cursor col */
     int ocy;      /* old cursor row */
     int top;      /* top    scroll limit */
@@ -371,7 +371,7 @@ tfulldirt(void)
 void
 tcursor(int mode)
 {
-    static TCursor c[2];
+    static cursor_st c[2];
     int alt = IS_SET(MODE_ALTSCREEN);
 
     if (mode == CURSOR_SAVE) {
