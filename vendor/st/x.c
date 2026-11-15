@@ -30,7 +30,6 @@
 #include <X11/XKBlib.h>
 
 #include "st.h"
-#include "win.h"
 
 #define TIMEDIFF(t1, t2)        ((t1.tv_sec-t2.tv_sec)*1000 + \
                 (t1.tv_nsec-t2.tv_nsec)/1E6)

@@ -24,6 +24,16 @@ enum glyph_attribute {
     ATTR_BOLD_FAINT = ATTR_BOLD | ATTR_FAINT
 };
 
+enum win_mode {
+    MODE_VISIBLE     = 1 << 0,
+    MODE_APPKEYPAD   = 1 << 2,
+    MODE_REVERSE     = 1 << 5,
+    MODE_KBDLOCK     = 1 << 6,
+    MODE_HIDE        = 1 << 7,
+    MODE_APPCURSOR   = 1 << 8,
+    MODE_NUMLOCK     = 1 << 9
+};
+
 typedef uint_least32_t rune_t;
 
 typedef struct {
@@ -45,3 +55,12 @@ int nt_wcwidth(rune_t);
 
 void *xmalloc(size_t);
 void *xrealloc(void *, size_t);
+
+void ttywriteraw(const char *, size_t);
+void xbell(void);
+void xdrawcursor(int, int, cell_st, int, int, cell_st);
+void xdrawline(cell_st *, int, int, int);
+void xfinishdraw(void);
+int xsetcursor(int);
+void xsetmode(int, unsigned int);
+int xstartdraw(void);

@@ -14,7 +14,6 @@
 #include <string.h>
 
 #include "st.h"
-#include "win.h"
 
 /* Arbitrary sizes */
 #define UTF_INVALID   0xFFFD
