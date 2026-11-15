@@ -489,7 +489,7 @@ typedef struct {
     GC gc;
 } DC;
 
-static inline ushort sixd_to_16bit(int);
+static inline uint16_t sixd_to_16bit(int);
 static int xmakeglyphfontspecs(XftGlyphFontSpec *, const cell_st *, int, int, int);
 static void xdrawglyphfontspecs(const XftGlyphFontSpec *, cell_st, int, int, int);
 static void xdrawglyph(cell_st, int, int);
@@ -559,7 +559,7 @@ numlock(const Arg *dummy)
     win.mode ^= MODE_NUMLOCK;
 }
 
-ushort
+uint16_t
 sixd_to_16bit(int x)
 {
     return x == 0 ? 0 : 0x3737 + 0x2828 * x;
@@ -834,7 +834,7 @@ int
 xmakeglyphfontspecs(XftGlyphFontSpec *specs, const cell_st *glyphs, int len, int x, int y)
 {
     float winx = borderpx + x * win.cw, winy = borderpx + y * win.ch, xp, yp;
-    ushort mode, prevmode = USHRT_MAX;
+    uint16_t mode, prevmode = UINT16_MAX;
     Font *font = &dc.font;
     int frcflags = FRC_NORMAL;
     float runewidth = win.cw;

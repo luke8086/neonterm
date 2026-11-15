@@ -26,13 +26,12 @@ enum glyph_attribute {
 
 typedef unsigned char uchar;
 typedef unsigned int uint;
-typedef unsigned short ushort;
 
 typedef uint_least32_t rune_t;
 
 typedef struct {
     rune_t u;         /* character code */
-    ushort mode;      /* attribute flags */
+    uint16_t mode;    /* attribute flags */
     uint16_t fg;      /* foreground  */
     uint16_t bg;      /* background  */
 } cell_st;
