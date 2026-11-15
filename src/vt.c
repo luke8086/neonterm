@@ -120,7 +120,7 @@ struct vt_term_st {
     int *tabs;
     rune_t lastc; /* last printed char outside of sequence, 0 if control */
     cursor_st saved_c[2]; /* cursors saved by DECSC, main and alt screen */
-    csi_seq_st csiescseq;
+    csi_seq_st csi;
     str_seq_st strescseq;
     vt_config_st config;
 };
@@ -475,18 +475,18 @@ tnewline(vt_term_st *term, int first_col)
 static void
 csiparse(vt_term_st *term)
 {
-    char *p = term->csiescseq.buf, *np;
+    char *p = term->csi.buf, *np;
     long int v;
     int sep = ';'; /* colon or semi-colon, but not both */
 
-    term->csiescseq.narg = 0;
+    term->csi.narg = 0;
     if (*p == '?') {
-        term->csiescseq.priv = 1;
+        term->csi.priv = 1;
         p++;
     }
 
-    term->csiescseq.buf[term->csiescseq.len] = '\0';
-    while (p < term->csiescseq.buf+term->csiescseq.len) {
+    term->csi.buf[term->csi.len] = '\0';
+    while (p < term->csi.buf+term->csi.len) {
         np = NULL;
         v = strtol(p, &np, 10);
         if (np == p)
@@ -501,16 +501,16 @@ csiparse(vt_term_st *term)
         /* Params can't be negative */
         if (v < 0)
             v = 0;
-        term->csiescseq.arg[term->csiescseq.narg++] = v;
+        term->csi.arg[term->csi.narg++] = v;
         p = np;
         if (sep == ';' && *p == ':')
             sep = ':'; /* allow override to colon once */
-        if (*p != sep || term->csiescseq.narg == ESC_ARG_SIZ)
+        if (*p != sep || term->csi.narg == ESC_ARG_SIZ)
             break;
         p++;
     }
-    term->csiescseq.mode[0] = *p++;
-    term->csiescseq.mode[1] = (p < term->csiescseq.buf+term->csiescseq.len) ? *p : '\0';
+    term->csi.mode[0] = *p++;
+    term->csi.mode[1] = (p < term->csi.buf+term->csi.len) ? *p : '\0';
 }
 
 /* for absolute user moves, when decom is set */
@@ -903,54 +903,54 @@ csihandle(vt_term_st *term)
     char buf[40];
     int len;
 
-    switch (term->csiescseq.mode[0]) {
+    switch (term->csi.mode[0]) {
     default:
     unknown:
         term->config.debug("erresc: unknown csi ");
         csidump(term);
         break;
     case '@': /* ICH -- Insert <n> blank char */
-        DEFAULT(term->csiescseq.arg[0], 1);
-        tinsertblank(term, term->csiescseq.arg[0]);
+        DEFAULT(term->csi.arg[0], 1);
+        tinsertblank(term, term->csi.arg[0]);
         break;
     case 'A': /* CUU -- Cursor <n> Up */
-        DEFAULT(term->csiescseq.arg[0], 1);
-        tmoveto(term, term->c.x, term->c.y-term->csiescseq.arg[0]);
+        DEFAULT(term->csi.arg[0], 1);
+        tmoveto(term, term->c.x, term->c.y-term->csi.arg[0]);
         break;
     case 'B': /* CUD -- Cursor <n> Down */
     case 'e': /* VPR --Cursor <n> Down */
-        DEFAULT(term->csiescseq.arg[0], 1);
-        tmoveto(term, term->c.x, term->c.y+term->csiescseq.arg[0]);
+        DEFAULT(term->csi.arg[0], 1);
+        tmoveto(term, term->c.x, term->c.y+term->csi.arg[0]);
         break;
     case 'c': /* DA -- Device Attributes */
-        if (term->csiescseq.arg[0] == 0)
+        if (term->csi.arg[0] == 0)
             vt_tty_write(term, vtiden, strlen(vtiden));
         break;
     case 'b': /* REP -- if last char is printable print it <n> more times */
-        LIMIT(term->csiescseq.arg[0], 1, term->row * term->col);
+        LIMIT(term->csi.arg[0], 1, term->row * term->col);
         if (term->lastc)
-            while (term->csiescseq.arg[0]-- > 0)
+            while (term->csi.arg[0]-- > 0)
                 tputc(term, term->lastc);
         break;
     case 'C': /* CUF -- Cursor <n> Forward */
     case 'a': /* HPR -- Cursor <n> Forward */
-        DEFAULT(term->csiescseq.arg[0], 1);
-        tmoveto(term, term->c.x+term->csiescseq.arg[0], term->c.y);
+        DEFAULT(term->csi.arg[0], 1);
+        tmoveto(term, term->c.x+term->csi.arg[0], term->c.y);
         break;
     case 'D': /* CUB -- Cursor <n> Backward */
-        DEFAULT(term->csiescseq.arg[0], 1);
-        tmoveto(term, term->c.x-term->csiescseq.arg[0], term->c.y);
+        DEFAULT(term->csi.arg[0], 1);
+        tmoveto(term, term->c.x-term->csi.arg[0], term->c.y);
         break;
     case 'E': /* CNL -- Cursor <n> Down and first col */
-        DEFAULT(term->csiescseq.arg[0], 1);
-        tmoveto(term, 0, term->c.y+term->csiescseq.arg[0]);
+        DEFAULT(term->csi.arg[0], 1);
+        tmoveto(term, 0, term->c.y+term->csi.arg[0]);
         break;
     case 'F': /* CPL -- Cursor <n> Up and first col */
-        DEFAULT(term->csiescseq.arg[0], 1);
-        tmoveto(term, 0, term->c.y-term->csiescseq.arg[0]);
+        DEFAULT(term->csi.arg[0], 1);
+        tmoveto(term, 0, term->c.y-term->csi.arg[0]);
         break;
     case 'g': /* TBC -- Tabulation clear */
-        switch (term->csiescseq.arg[0]) {
+        switch (term->csi.arg[0]) {
         case 0: /* clear current tab stop */
             term->tabs[term->c.x] = 0;
             break;
@@ -963,21 +963,21 @@ csihandle(vt_term_st *term)
         break;
     case 'G': /* CHA -- Move to <col> */
     case '`': /* HPA */
-        DEFAULT(term->csiescseq.arg[0], 1);
-        tmoveto(term, term->csiescseq.arg[0]-1, term->c.y);
+        DEFAULT(term->csi.arg[0], 1);
+        tmoveto(term, term->csi.arg[0]-1, term->c.y);
         break;
     case 'H': /* CUP -- Move to <row> <col> */
     case 'f': /* HVP */
-        DEFAULT(term->csiescseq.arg[0], 1);
-        DEFAULT(term->csiescseq.arg[1], 1);
-        tmoveato(term, term->csiescseq.arg[1]-1, term->csiescseq.arg[0]-1);
+        DEFAULT(term->csi.arg[0], 1);
+        DEFAULT(term->csi.arg[1], 1);
+        tmoveato(term, term->csi.arg[1]-1, term->csi.arg[0]-1);
         break;
     case 'I': /* CHT -- Cursor Forward Tabulation <n> tab stops */
-        DEFAULT(term->csiescseq.arg[0], 1);
-        tputtab(term, term->csiescseq.arg[0]);
+        DEFAULT(term->csi.arg[0], 1);
+        tputtab(term, term->csi.arg[0]);
         break;
     case 'J': /* ED -- Clear screen */
-        switch (term->csiescseq.arg[0]) {
+        switch (term->csi.arg[0]) {
         case 0: /* below */
             tclearregion(term, term->c.x, term->c.y, term->col-1, term->c.y);
             if (term->c.y < term->row-1) {
@@ -998,7 +998,7 @@ csihandle(vt_term_st *term)
         }
         break;
     case 'K': /* EL -- Clear line */
-        switch (term->csiescseq.arg[0]) {
+        switch (term->csi.arg[0]) {
         case 0: /* right */
             tclearregion(term, term->c.x, term->c.y, term->col-1,
                     term->c.y);
@@ -1012,50 +1012,50 @@ csihandle(vt_term_st *term)
         }
         break;
     case 'S': /* SU -- Scroll <n> line up */
-        if (term->csiescseq.priv) break;
-        DEFAULT(term->csiescseq.arg[0], 1);
-        tscrollup(term, term->top, term->csiescseq.arg[0]);
+        if (term->csi.priv) break;
+        DEFAULT(term->csi.arg[0], 1);
+        tscrollup(term, term->top, term->csi.arg[0]);
         break;
     case 'T': /* SD -- Scroll <n> line down */
-        DEFAULT(term->csiescseq.arg[0], 1);
-        tscrolldown(term, term->top, term->csiescseq.arg[0]);
+        DEFAULT(term->csi.arg[0], 1);
+        tscrolldown(term, term->top, term->csi.arg[0]);
         break;
     case 'L': /* IL -- Insert <n> blank lines */
-        DEFAULT(term->csiescseq.arg[0], 1);
-        tinsertblankline(term, term->csiescseq.arg[0]);
+        DEFAULT(term->csi.arg[0], 1);
+        tinsertblankline(term, term->csi.arg[0]);
         break;
     case 'l': /* RM -- Reset Mode */
-        tsetmode(term, term->csiescseq.priv, 0, term->csiescseq.arg, term->csiescseq.narg);
+        tsetmode(term, term->csi.priv, 0, term->csi.arg, term->csi.narg);
         break;
     case 'M': /* DL -- Delete <n> lines */
-        DEFAULT(term->csiescseq.arg[0], 1);
-        tdeleteline(term, term->csiescseq.arg[0]);
+        DEFAULT(term->csi.arg[0], 1);
+        tdeleteline(term, term->csi.arg[0]);
         break;
     case 'X': /* ECH -- Erase <n> char */
-        DEFAULT(term->csiescseq.arg[0], 1);
+        DEFAULT(term->csi.arg[0], 1);
         tclearregion(term, term->c.x, term->c.y,
-                term->c.x + term->csiescseq.arg[0] - 1, term->c.y);
+                term->c.x + term->csi.arg[0] - 1, term->c.y);
         break;
     case 'P': /* DCH -- Delete <n> char */
-        DEFAULT(term->csiescseq.arg[0], 1);
-        tdeletechar(term, term->csiescseq.arg[0]);
+        DEFAULT(term->csi.arg[0], 1);
+        tdeletechar(term, term->csi.arg[0]);
         break;
     case 'Z': /* CBT -- Cursor Backward Tabulation <n> tab stops */
-        DEFAULT(term->csiescseq.arg[0], 1);
-        tputtab(term, -term->csiescseq.arg[0]);
+        DEFAULT(term->csi.arg[0], 1);
+        tputtab(term, -term->csi.arg[0]);
         break;
     case 'd': /* VPA -- Move to <row> */
-        DEFAULT(term->csiescseq.arg[0], 1);
-        tmoveato(term, term->c.x, term->csiescseq.arg[0]-1);
+        DEFAULT(term->csi.arg[0], 1);
+        tmoveato(term, term->c.x, term->csi.arg[0]-1);
         break;
     case 'h': /* SM -- Set terminal mode */
-        tsetmode(term, term->csiescseq.priv, 1, term->csiescseq.arg, term->csiescseq.narg);
+        tsetmode(term, term->csi.priv, 1, term->csi.arg, term->csi.narg);
         break;
     case 'm': /* SGR -- Terminal attribute (color) */
-        tsetattr(term, term->csiescseq.arg, term->csiescseq.narg);
+        tsetattr(term, term->csi.arg, term->csi.narg);
         break;
     case 'n': /* DSR -- Device Status Report */
-        switch (term->csiescseq.arg[0]) {
+        switch (term->csi.arg[0]) {
         case 5: /* Status Report "OK" `0n` */
             vt_tty_write(term, "\033[0n", sizeof("\033[0n") - 1);
             break;
@@ -1069,12 +1069,12 @@ csihandle(vt_term_st *term)
         }
         break;
     case 'r': /* DECSTBM -- Set Scrolling Region */
-        if (term->csiescseq.priv) {
+        if (term->csi.priv) {
             goto unknown;
         } else {
-            DEFAULT(term->csiescseq.arg[0], 1);
-            DEFAULT(term->csiescseq.arg[1], term->row);
-            tsetscroll(term, term->csiescseq.arg[0]-1, term->csiescseq.arg[1]-1);
+            DEFAULT(term->csi.arg[0], 1);
+            DEFAULT(term->csi.arg[1], term->row);
+            tsetscroll(term, term->csi.arg[0]-1, term->csi.arg[1]-1);
             tmoveato(term, 0, 0);
         }
         break;
@@ -1082,16 +1082,16 @@ csihandle(vt_term_st *term)
         tcursor(term, CURSOR_SAVE);
         break;
     case 'u': /* DECRC -- Restore cursor position (ANSI.SYS) */
-        if (term->csiescseq.priv) {
+        if (term->csi.priv) {
             goto unknown;
         } else {
             tcursor(term, CURSOR_LOAD);
         }
         break;
     case ' ':
-        switch (term->csiescseq.mode[1]) {
+        switch (term->csi.mode[1]) {
         case 'q': /* DECSCUSR -- Set Cursor Style */
-            if (term->config.set_cursor(term->csiescseq.arg[0]))
+            if (term->config.set_cursor(term->csi.arg[0]))
                 goto unknown;
             break;
         default:
@@ -1108,8 +1108,8 @@ csidump(vt_term_st *term)
     unsigned int c;
 
     term->config.debug("ESC[");
-    for (i = 0; i < term->csiescseq.len; i++) {
-        c = term->csiescseq.buf[i] & 0xff;
+    for (i = 0; i < term->csi.len; i++) {
+        c = term->csi.buf[i] & 0xff;
         if (isprint(c)) {
             term->config.debug("%c", c);
         } else if (c == '\n') {
@@ -1128,7 +1128,7 @@ csidump(vt_term_st *term)
 static void
 csireset(vt_term_st *term)
 {
-    memset(&term->csiescseq, 0, sizeof(term->csiescseq));
+    memset(&term->csi, 0, sizeof(term->csi));
 }
 
 static void
@@ -1451,10 +1451,10 @@ check_control_code:
         return;
     } else if (term->esc & ESC_START) {
         if (term->esc & ESC_CSI) {
-            term->csiescseq.buf[term->csiescseq.len++] = u;
+            term->csi.buf[term->csi.len++] = u;
             if (BETWEEN(u, 0x40, 0x7E)
-                    || term->csiescseq.len >= \
-                    sizeof(term->csiescseq.buf)-1) {
+                    || term->csi.len >= \
+                    sizeof(term->csi.buf)-1) {
                 term->esc = 0;
                 csiparse(term);
                 csihandle(term);
