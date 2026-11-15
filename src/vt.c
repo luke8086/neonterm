@@ -11,7 +11,6 @@
 
 #include <ctype.h>
 #include <errno.h>
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -122,7 +121,8 @@ typedef struct {
     size_t len;            /* raw string length */
 } str_seq_st;
 
-static void tdebug(const char *, ...);
+static void *xmalloc(size_t);
+static void *xrealloc(void *, size_t);
 
 static void csidump(void);
 static void csihandle(void);
@@ -169,6 +169,7 @@ static char utf8encodebyte(rune_t, size_t);
 static size_t utf8validate(rune_t *, size_t);
 
 /* Globals */
+static vt_config_st config;
 static term_st term;
 static csi_seq_st csiescseq;
 static str_seq_st strescseq;
@@ -199,22 +200,26 @@ static const uint8_t utfmask[UTF_SIZ + 1] = {0xC0, 0x80, 0xE0, 0xF0, 0xF8};
 static const rune_t utfmin[UTF_SIZ + 1] = {       0,    0,  0x80,  0x800,  0x10000};
 static const rune_t utfmax[UTF_SIZ + 1] = {0x10FFFF, 0x7F, 0x7FF, 0xFFFF, 0x10FFFF};
 
-void *
+static void *
 xmalloc(size_t len)
 {
-    void *p;
+    void *p = malloc(len);
 
-    if (!(p = malloc(len)))
-        die("malloc: %s\n", strerror(errno));
+    if (!p) {
+        config.abort("malloc: %s\n", strerror(errno));
+    }
 
     return p;
 }
 
-void *
+static void *
 xrealloc(void *p, size_t len)
 {
-    if ((p = realloc(p, len)) == NULL)
-        die("realloc: %s\n", strerror(errno));
+    p = realloc(p, len);
+
+    if (!p) {
+        config.abort("realloc: %s\n", strerror(errno));
+    }
 
     return p;
 }
@@ -290,45 +295,12 @@ utf8validate(rune_t *u, size_t i)
 }
 
 void
-die(const char *errstr, ...)
-{
-    va_list ap;
-
-    va_start(ap, errstr);
-    vfprintf(stderr, errstr, ap);
-    va_end(ap);
-    exit(1);
-}
-
-static void
-tdebug(const char *fmt, ...)
-{
-    static FILE *f = NULL;
-    static int failed = 0;
-    va_list ap;
-
-    if (!f && !failed && !(f = fopen("debug.log", "w"))) {
-        failed = 1;
-    }
-
-    if (!f) {
-        return;
-    }
-
-    va_start(ap, fmt);
-    vfprintf(f, fmt, ap);
-    va_end(ap);
-
-    fflush(f);
-}
-
-void
 ttywrite(const char *s, size_t n)
 {
     const char *next;
 
     if (!IS_SET(MODE_CRLF)) {
-        ttywriteraw(s, n);
+        config.tty_write_raw(s, n);
         return;
     }
 
@@ -336,11 +308,11 @@ ttywrite(const char *s, size_t n)
     while (n > 0) {
         if (*s == '\r') {
             next = s + 1;
-            ttywriteraw("\r\n", 2);
+            config.tty_write_raw("\r\n", 2);
         } else {
             next = memchr(s, '\r', n);
             DEFAULT(next, s + n);
-            ttywriteraw(s, next - s);
+            config.tty_write_raw(s, next - s);
         }
         n -= next - s;
         s = next;
@@ -409,9 +381,13 @@ treset(void)
 }
 
 void
-tnew(int col, int row)
+tnew(const vt_config_st *cfg)
 {
+    int col = cfg->col;
+    int row = cfg->row;
     int i;
+
+    config = *cfg;
 
     memset(&term, 0, sizeof(term));
     term.c.attr.fg = defaultfg;
@@ -678,7 +654,7 @@ tdefcolor(const int *attr, int *npar, int l)
     switch (attr[*npar + 1]) {
     case 2: /* direct color in RGB space, unsupported */
         if (*npar + 4 >= l) {
-            tdebug(
+            config.debug(
                 "erresc(38): Incorrect number of parameters (%d)\n",
                 *npar);
             break;
@@ -688,14 +664,14 @@ tdefcolor(const int *attr, int *npar, int l)
         break;
     case 5: /* indexed color */
         if (*npar + 2 >= l) {
-            tdebug(
+            config.debug(
                 "erresc(38): Incorrect number of parameters (%d)\n",
                 *npar);
             break;
         }
         *npar += 2;
         if (!BETWEEN(attr[*npar], 0, 255))
-            tdebug("erresc: bad fgcolor %d\n", attr[*npar]);
+            config.debug("erresc: bad fgcolor %d\n", attr[*npar]);
         else
             idx = attr[*npar];
         break;
@@ -704,7 +680,7 @@ tdefcolor(const int *attr, int *npar, int l)
     case 3: /* direct color in CMY space */
     case 4: /* direct color in CMYK space */
     default:
-        tdebug("erresc(38): gfx attr %d unknown\n", attr[*npar]);
+        config.debug("erresc(38): gfx attr %d unknown\n", attr[*npar]);
         break;
     }
 
@@ -805,7 +781,7 @@ tsetattr(const int *attr, int l)
             } else if (BETWEEN(attr[i], 100, 107)) {
                 term.c.attr.bg = attr[i] - 100 + 8;
             } else {
-                tdebug(
+                config.debug(
                     "erresc(default): gfx attr %d unknown\n",
                     attr[i]);
                 csidump();
@@ -840,10 +816,10 @@ tsetmode(int priv, int set, const int *args, int narg)
         if (priv) {
             switch (*args) {
             case 1: /* DECCKM -- Cursor key */
-                xsetmode(set, MODE_APPCURSOR);
+                config.set_mode(set, MODE_APPCURSOR);
                 break;
             case 5: /* DECSCNM -- Reverse video */
-                xsetmode(set, MODE_REVERSE);
+                config.set_mode(set, MODE_REVERSE);
                 break;
             case 6: /* DECOM -- Origin */
                 MODBIT(term.c.state, set, CURSOR_ORIGIN);
@@ -863,7 +839,7 @@ tsetmode(int priv, int set, const int *args, int narg)
             case 12: /* att610 -- Start blinking cursor (IGNORED) */
                 break;
             case 25: /* DECTCEM -- Text Cursor Enable Mode */
-                xsetmode(!set, MODE_HIDE);
+                config.set_mode(!set, MODE_HIDE);
                 break;
             case 1034: /* 1034: enable 8-bit mode for keyboard input (IGNORED) */
                 break;
@@ -886,7 +862,7 @@ tsetmode(int priv, int set, const int *args, int narg)
                 tcursor((set) ? CURSOR_SAVE : CURSOR_LOAD);
                 break;
             default:
-                tdebug(
+                config.debug(
                     "erresc: unknown private set/reset mode %d\n",
                     *args);
                 break;
@@ -896,7 +872,7 @@ tsetmode(int priv, int set, const int *args, int narg)
             case 0:  /* Error (IGNORED) */
                 break;
             case 2:
-                xsetmode(set, MODE_KBDLOCK);
+                config.set_mode(set, MODE_KBDLOCK);
                 break;
             case 4:  /* IRM -- Insertion-replacement */
                 MODBIT(term.mode, set, MODE_INSERT);
@@ -907,7 +883,7 @@ tsetmode(int priv, int set, const int *args, int narg)
                 MODBIT(term.mode, set, MODE_CRLF);
                 break;
             default:
-                tdebug(
+                config.debug(
                     "erresc: unknown set/reset mode %d\n",
                     *args);
                 break;
@@ -925,9 +901,8 @@ csihandle(void)
     switch (csiescseq.mode[0]) {
     default:
     unknown:
-        tdebug("erresc: unknown csi ");
+        config.debug("erresc: unknown csi ");
         csidump();
-        /* die(""); */
         break;
     case '@': /* ICH -- Insert <n> blank char */
         DEFAULT(csiescseq.arg[0], 1);
@@ -1111,7 +1086,7 @@ csihandle(void)
     case ' ':
         switch (csiescseq.mode[1]) {
         case 'q': /* DECSCUSR -- Set Cursor Style */
-            if (xsetcursor(csiescseq.arg[0]))
+            if (config.set_cursor(csiescseq.arg[0]))
                 goto unknown;
             break;
         default:
@@ -1127,22 +1102,22 @@ csidump(void)
     size_t i;
     unsigned int c;
 
-    tdebug("ESC[");
+    config.debug("ESC[");
     for (i = 0; i < csiescseq.len; i++) {
         c = csiescseq.buf[i] & 0xff;
         if (isprint(c)) {
-            tdebug("%c", c);
+            config.debug("%c", c);
         } else if (c == '\n') {
-            tdebug("(\\n)");
+            config.debug("(\\n)");
         } else if (c == '\r') {
-            tdebug("(\\r)");
+            config.debug("(\\r)");
         } else if (c == 0x1b) {
-            tdebug("(\\e)");
+            config.debug("(\\e)");
         } else {
-            tdebug("(%02x)", c);
+            config.debug("(%02x)", c);
         }
     }
-    tdebug("\n");
+    config.debug("\n");
 }
 
 static void
@@ -1164,7 +1139,7 @@ strhandle(void)
         return;
     }
 
-    tdebug("erresc: unknown str ");
+    config.debug("erresc: unknown str ");
     strdump();
 }
 
@@ -1174,25 +1149,25 @@ strdump(void)
     size_t i;
     unsigned int c;
 
-    tdebug("ESC%c", strescseq.type);
+    config.debug("ESC%c", strescseq.type);
     for (i = 0; i < strescseq.len; i++) {
         c = strescseq.buf[i] & 0xff;
         if (c == '\0') {
-            tdebug("\n");
+            config.debug("\n");
             return;
         } else if (isprint(c)) {
-            tdebug("%c", c);
+            config.debug("%c", c);
         } else if (c == '\n') {
-            tdebug("(\\n)");
+            config.debug("(\\n)");
         } else if (c == '\r') {
-            tdebug("(\\r)");
+            config.debug("(\\r)");
         } else if (c == 0x1b) {
-            tdebug("(\\e)");
+            config.debug("(\\e)");
         } else {
-            tdebug("(%02x)", c);
+            config.debug("(%02x)", c);
         }
     }
-    tdebug("ESC\\\n");
+    config.debug("ESC\\\n");
 }
 
 static void
@@ -1229,7 +1204,7 @@ tdeftran(char ascii)
     char *p;
 
     if ((p = strchr(cs, ascii)) == NULL) {
-        tdebug("esc unhandled charset: ESC ( %c\n", ascii);
+        config.debug("esc unhandled charset: ESC ( %c\n", ascii);
     } else {
         term.trantbl[term.icharset] = vcs[p - cs];
     }
@@ -1280,7 +1255,7 @@ tcontrolcode(unsigned char ascii)
             /* backwards compatibility to xterm */
             strhandle();
         } else {
-            xbell();
+            config.bell();
         }
         break;
     case '\033': /* ESC */
@@ -1369,13 +1344,13 @@ eschandle(unsigned char ascii)
         break;
     case 'c': /* RIS -- Reset to initial state */
         treset();
-        xsetmode(0, MODE_HIDE);
+        config.set_mode(0, MODE_HIDE);
         break;
     case '=': /* DECPAM -- Application keypad */
-        xsetmode(1, MODE_APPKEYPAD);
+        config.set_mode(1, MODE_APPKEYPAD);
         break;
     case '>': /* DECPNM -- Normal keypad */
-        xsetmode(0, MODE_APPKEYPAD);
+        config.set_mode(0, MODE_APPKEYPAD);
         break;
     case '7': /* DECSC -- Save Cursor */
         tcursor(CURSOR_SAVE);
@@ -1388,7 +1363,7 @@ eschandle(unsigned char ascii)
             strhandle();
         break;
     default:
-        tdebug("erresc: unknown sequence ESC 0x%02X '%c'\n",
+        config.debug("erresc: unknown sequence ESC 0x%02X '%c'\n",
             (unsigned char) ascii, isprint(ascii)? ascii:'.');
         break;
     }
@@ -1567,7 +1542,7 @@ drawregion(int x1, int y1, int x2, int y2)
             continue;
 
         term.dirty[y] = 0;
-        xdrawline(term.line[y], x1, y, x2);
+        config.draw_line(term.line[y], x1, y, x2);
     }
 }
 
@@ -1576,7 +1551,7 @@ draw(void)
 {
     int cx = term.c.x;
 
-    if (!xstartdraw())
+    if (!config.start_draw())
         return;
 
     /* adjust cursor position */
@@ -1588,11 +1563,11 @@ draw(void)
         cx--;
 
     drawregion(0, 0, term.col, term.row);
-    xdrawcursor(cx, term.c.y, term.line[term.c.y][cx],
+    config.draw_cursor(cx, term.c.y, term.line[term.c.y][cx],
             term.ocx, term.ocy, term.line[term.ocy][term.ocx]);
     term.ocx = cx;
     term.ocy = term.c.y;
-    xfinishdraw();
+    config.finish_draw();
 }
 
 void

@@ -49,26 +49,30 @@ typedef struct {
     uint16_t bg;      /* background  */
 } cell_st;
 
-void die(const char *, ...);
+typedef struct {
+    int col;
+    int row;
+
+    void (*abort)(const char *, ...); /* Must not return */
+    void (*debug)(const char *, ...);
+
+    void (*tty_write_raw)(const char *, size_t);
+    void (*bell)(void);
+    void (*draw_cursor)(int, int, cell_st, int, int, cell_st);
+    void (*draw_line)(cell_st *, int, int, int);
+    void (*finish_draw)(void);
+    int (*set_cursor)(int);
+    void (*set_mode)(int, unsigned int);
+    int (*start_draw)(void);
+} vt_config_st;
+
 void redraw(void);
 void draw(void);
 
-void tnew(int, int);
+void tnew(const vt_config_st *);
 int twrite(const char *, int);
 void ttywrite(const char *, size_t);
 
 int nt_wcwidth(rune_t);
-
-void *xmalloc(size_t);
-void *xrealloc(void *, size_t);
-
-void ttywriteraw(const char *, size_t);
-void xbell(void);
-void xdrawcursor(int, int, cell_st, int, int, cell_st);
-void xdrawline(cell_st *, int, int, int);
-void xfinishdraw(void);
-int xsetcursor(int);
-void xsetmode(int, unsigned int);
-int xstartdraw(void);
 
 #endif /* _COMMON_H_ */

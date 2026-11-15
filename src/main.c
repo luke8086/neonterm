@@ -5,7 +5,10 @@
  * File: main.c - Main code of NeonTerm
  */
 
+#include <stdarg.h>
+#include <stdio.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #ifdef __DOS__
@@ -32,7 +35,8 @@
 
 static uint16_t far *vga_text;
 
-static void vga_init(void)
+static void
+vga_init(void)
 {
     int i;
 
@@ -43,17 +47,54 @@ static void vga_init(void)
     }
 }
 
-void ttywriteraw(const char *s, size_t n)
+static void
+nt_abort(const char *fmt, ...)
+{
+    va_list ap;
+
+    va_start(ap, fmt);
+    vfprintf(stderr, fmt, ap);
+    va_end(ap);
+
+    exit(1);
+}
+
+static void
+nt_debug(const char *fmt, ...)
+{
+    static FILE *f = NULL;
+    static int failed = 0;
+    va_list ap;
+
+    if (!f && !failed && !(f = fopen("debug.log", "w"))) {
+        failed = 1;
+    }
+
+    if (!f) {
+        return;
+    }
+
+    va_start(ap, fmt);
+    vfprintf(f, fmt, ap);
+    va_end(ap);
+
+    fflush(f);
+}
+
+static void
+tty_write_raw(const char *s, size_t n)
 {
     (void)s;
     (void)n;
 }
 
-void xbell(void)
+static void
+bell(void)
 {
 }
 
-void xdrawcursor(int cx, int cy, cell_st g, int ox, int oy, cell_st og)
+static void
+draw_cursor(int cx, int cy, cell_st g, int ox, int oy, cell_st og)
 {
     (void)cx;
     (void)cy;
@@ -63,7 +104,8 @@ void xdrawcursor(int cx, int cy, cell_st g, int ox, int oy, cell_st og)
     (void)og;
 }
 
-void xdrawline(cell_st *line, int x1, int y, int x2)
+static void
+draw_line(cell_st *line, int x1, int y, int x2)
 {
     uint16_t far *dst = vga_text + y * VGA_COLS + x1;
     int x;
@@ -76,35 +118,55 @@ void xdrawline(cell_st *line, int x1, int y, int x2)
     }
 }
 
-void xfinishdraw(void)
+static void
+finish_draw(void)
 {
 }
 
-int xsetcursor(int cursor)
+static int
+set_cursor(int cursor)
 {
     (void)cursor;
 
     return 0;
 }
 
-void xsetmode(int set, unsigned int flags)
+static void
+set_mode(int set, unsigned int flags)
 {
     (void)set;
     (void)flags;
 }
 
-int xstartdraw(void)
+static int
+start_draw(void)
 {
     return 1;
 }
 
-int main(void)
+int
+main(void)
 {
+    vt_config_st vt_config;
     const char *test_input = "\n\n\n\nHello World\n";
 
     vga_init();
 
-    tnew(TERM_COLS, TERM_ROWS);
+    memset(&vt_config, 0, sizeof(vt_config));
+    vt_config.col = TERM_COLS;
+    vt_config.row = TERM_ROWS;
+    vt_config.abort = nt_abort;
+    vt_config.debug = nt_debug;
+    vt_config.tty_write_raw = tty_write_raw;
+    vt_config.bell = bell;
+    vt_config.draw_cursor = draw_cursor;
+    vt_config.draw_line = draw_line;
+    vt_config.finish_draw = finish_draw;
+    vt_config.set_cursor = set_cursor;
+    vt_config.set_mode = set_mode;
+    vt_config.start_draw = start_draw;
+
+    tnew(&vt_config);
     twrite(test_input, (int)strlen(test_input));
     draw();
 
