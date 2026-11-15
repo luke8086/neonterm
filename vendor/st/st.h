@@ -24,8 +24,6 @@ enum glyph_attribute {
     ATTR_BOLD_FAINT = ATTR_BOLD | ATTR_FAINT
 };
 
-typedef unsigned int uint;
-
 typedef uint_least32_t rune_t;
 
 typedef struct {

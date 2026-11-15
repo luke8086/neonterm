@@ -383,7 +383,7 @@ tcursor(int mode)
 void
 treset(void)
 {
-    uint i;
+    int i;
 
     memset(&term.c, 0, sizeof(term.c));
     term.c.attr.fg = defaultfg;
@@ -1123,7 +1123,7 @@ void
 csidump(void)
 {
     size_t i;
-    uint c;
+    unsigned int c;
 
     tdebug("ESC[");
     for (i = 0; i < csiescseq.len; i++) {
@@ -1170,7 +1170,7 @@ void
 strdump(void)
 {
     size_t i;
-    uint c;
+    unsigned int c;
 
     tdebug("ESC%c", strescseq.type);
     for (i = 0; i < strescseq.len; i++) {

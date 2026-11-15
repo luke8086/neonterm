@@ -37,7 +37,7 @@
 
 typedef union {
     int i;
-    uint ui;
+    unsigned int ui;
     float f;
     const void *v;
     const char *s;
@@ -45,7 +45,7 @@ typedef union {
 
 /* types used in settings below */
 typedef struct {
-    uint mod;
+    unsigned int mod;
     KeySym keysym;
     void (*func)(const Arg *);
     const Arg arg;
@@ -53,7 +53,7 @@ typedef struct {
 
 typedef struct {
     KeySym k;
-    uint mask;
+    unsigned int mask;
     char *s;
     /* three-valued logic variables: 0 indifferent, 1 on, -1 off */
     signed char appkey;    /* application keypad */
@@ -200,7 +200,7 @@ static KeySym mappedkeys[] = { -1 };
  * State bits to ignore when matching key or button events.  By default,
  * numlock (Mod2Mask) and keyboard layout (XK_SWITCH_MOD) are ignored.
  */
-static uint ignoremod = Mod2Mask|XK_SWITCH_MOD;
+static unsigned int ignoremod = Mod2Mask|XK_SWITCH_MOD;
 
 /*
  * This is the huge key array which defines all compatibility to the Linux
@@ -507,8 +507,8 @@ static void visibility(XEvent *);
 static void unmap(XEvent *);
 static void kpress(XEvent *);
 static void cmessage(XEvent *);
-static char *kmap(KeySym, uint);
-static int match(uint, uint);
+static char *kmap(KeySym, unsigned int);
+static int match(unsigned int, unsigned int);
 
 static void execsh(char *);
 static void sigchld(int);
@@ -1240,13 +1240,13 @@ xbell(void)
 }
 
 int
-match(uint mask, uint state)
+match(unsigned int mask, unsigned int state)
 {
     return mask == XK_ANY_MOD || mask == (state & ~ignoremod);
 }
 
 char*
-kmap(KeySym k, uint state)
+kmap(KeySym k, unsigned int state)
 {
     Key *kp;
     int i;
