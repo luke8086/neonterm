@@ -120,7 +120,7 @@ typedef struct {
     char *buf;             /* allocated raw string */
     size_t siz;            /* allocation size */
     size_t len;            /* raw string length */
-} STREscape;
+} str_seq_st;
 
 static void tdebug(const char *, ...);
 
@@ -171,7 +171,7 @@ static size_t utf8validate(rune_t *, size_t);
 /* Globals */
 static term_st term;
 static csi_seq_st csiescseq;
-static STREscape strescseq;
+static str_seq_st strescseq;
 
 /* identification sequence returned in DA and DECID */
 static char *vtiden = "\033[?6c";
