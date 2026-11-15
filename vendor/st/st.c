@@ -24,6 +24,11 @@
 #define STR_BUF_SIZ   ESC_BUF_SIZ
 
 /* macros */
+#define LEN(a)                  (sizeof(a) / sizeof(a)[0])
+#define BETWEEN(x, a, b)        ((a) <= (x) && (x) <= (b))
+#define DEFAULT(a, b)           (a) = (a) ? (a) : (b)
+#define LIMIT(x, a, b)          (x) = (x) < (a) ? (a) : (x) > (b) ? (b) : (x)
+#define MODBIT(x, set, bit)     ((set) ? ((x) |= (bit)) : ((x) &= ~(bit)))
 #define IS_SET(flag)            ((term.mode & (flag)) != 0)
 #define ISCONTROLC0(c)          ((c) <= 0x1f || (c) == 0x7f)
 #define ISCONTROLC1(c)          (BETWEEN(c, 0x80, 0x9f))

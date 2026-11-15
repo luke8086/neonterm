@@ -9,19 +9,6 @@
 #include <stdint.h>
 #include <sys/types.h>
 
-/* macros */
-#define MIN(a, b)               ((a) < (b) ? (a) : (b))
-#define MAX(a, b)               ((a) < (b) ? (b) : (a))
-#define LEN(a)                  (sizeof(a) / sizeof(a)[0])
-#define BETWEEN(x, a, b)        ((a) <= (x) && (x) <= (b))
-#define DIVCEIL(n, d)           (((n) + ((d) - 1)) / (d))
-#define DEFAULT(a, b)           (a) = (a) ? (a) : (b)
-#define LIMIT(x, a, b)          (x) = (x) < (a) ? (a) : (x) > (b) ? (b) : (x)
-#define ATTRCMP(a, b)           ((a).mode != (b).mode || (a).fg != (b).fg || \
-                (a).bg != (b).bg)
-#define MODBIT(x, set, bit)     ((set) ? ((x) |= (bit)) : ((x) &= ~(bit)))
-
-
 enum glyph_attribute {
     ATTR_NULL       = 0,
     ATTR_BOLD       = 1 << 0,

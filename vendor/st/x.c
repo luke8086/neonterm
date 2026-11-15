@@ -429,6 +429,13 @@ static char ascii_printable[] =
     "`abcdefghijklmnopqrstuvwxyz{|}~";
 
 /* macros */
+#define MAX(a, b)               ((a) < (b) ? (b) : (a))
+#define LEN(a)                  (sizeof(a) / sizeof(a)[0])
+#define BETWEEN(x, a, b)        ((a) <= (x) && (x) <= (b))
+#define DIVCEIL(n, d)           (((n) + ((d) - 1)) / (d))
+#define ATTRCMP(a, b)           ((a).mode != (b).mode || (a).fg != (b).fg || \
+                (a).bg != (b).bg)
+#define MODBIT(x, set, bit)     ((set) ? ((x) |= (bit)) : ((x) &= ~(bit)))
 #define IS_SET(flag)            ((win.mode & (flag)) != 0)
 
 typedef XftDraw *Draw;
