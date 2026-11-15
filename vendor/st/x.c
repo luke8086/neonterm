@@ -483,9 +483,9 @@ typedef struct {
 } DC;
 
 static inline ushort sixd_to_16bit(int);
-static int xmakeglyphfontspecs(XftGlyphFontSpec *, const Glyph *, int, int, int);
-static void xdrawglyphfontspecs(const XftGlyphFontSpec *, Glyph, int, int, int);
-static void xdrawglyph(Glyph, int, int);
+static int xmakeglyphfontspecs(XftGlyphFontSpec *, const cell_st *, int, int, int);
+static void xdrawglyphfontspecs(const XftGlyphFontSpec *, cell_st, int, int, int);
+static void xdrawglyph(cell_st, int, int);
 static void xclear(int, int, int, int);
 static void xinit(int, int);
 static void xhints(void);
@@ -824,7 +824,7 @@ xinit(int cols, int rows)
 }
 
 int
-xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Glyph *glyphs, int len, int x, int y)
+xmakeglyphfontspecs(XftGlyphFontSpec *specs, const cell_st *glyphs, int len, int x, int y)
 {
     float winx = borderpx + x * win.cw, winy = borderpx + y * win.ch, xp, yp;
     ushort mode, prevmode = USHRT_MAX;
@@ -956,7 +956,7 @@ xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Glyph *glyphs, int len, int x
 }
 
 void
-xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int x, int y)
+xdrawglyphfontspecs(const XftGlyphFontSpec *specs, cell_st base, int len, int x, int y)
 {
     int charlen = len * ((base.mode & ATTR_WIDE) ? 2 : 1);
     int winx = borderpx + x * win.cw, winy = borderpx + y * win.ch,
@@ -1069,7 +1069,7 @@ xdrawglyphfontspecs(const XftGlyphFontSpec *specs, Glyph base, int len, int x, i
 }
 
 void
-xdrawglyph(Glyph g, int x, int y)
+xdrawglyph(cell_st g, int x, int y)
 {
     int numspecs;
     XftGlyphFontSpec spec;
@@ -1079,7 +1079,7 @@ xdrawglyph(Glyph g, int x, int y)
 }
 
 void
-xdrawcursor(int cx, int cy, Glyph g, int ox, int oy, Glyph og)
+xdrawcursor(int cx, int cy, cell_st g, int ox, int oy, cell_st og)
 {
     Color drawcol;
 
@@ -1152,7 +1152,7 @@ void
 xdrawline(Line line, int x1, int y1, int x2)
 {
     int i, x, ox, numspecs;
-    Glyph base, new;
+    cell_st base, new;
     XftGlyphFontSpec *specs = xw.specbuf;
 
     numspecs = xmakeglyphfontspecs(specs, &line[x1], x2 - x1, x1, y1);

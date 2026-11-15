@@ -68,7 +68,7 @@ enum escape_state {
 };
 
 typedef struct {
-    Glyph attr; /* current char attributes */
+    cell_st attr; /* current char attributes */
     int x;
     int y;
     char state;
@@ -141,7 +141,7 @@ static void treset(void);
 static void tscrollup(int, int);
 static void tscrolldown(int, int);
 static void tsetattr(const int *, int);
-static void tsetchar(rune_t, const Glyph *, int, int);
+static void tsetchar(rune_t, const cell_st *, int, int);
 static void tsetdirt(int, int);
 static void tsetscroll(int, int);
 static void tswapscreen(void);
@@ -417,8 +417,8 @@ tnew(int col, int row)
     term.tabs = xmalloc(col * sizeof(*term.tabs));
 
     for (i = 0; i < row; i++) {
-        term.line[i] = xmalloc(col * sizeof(Glyph));
-        term.alt[i] = xmalloc(col * sizeof(Glyph));
+        term.line[i] = xmalloc(col * sizeof(cell_st));
+        term.alt[i] = xmalloc(col * sizeof(cell_st));
     }
 
     treset();
@@ -550,7 +550,7 @@ tmoveto(int x, int y)
 }
 
 void
-tsetchar(rune_t u, const Glyph *attr, int x, int y)
+tsetchar(rune_t u, const cell_st *attr, int x, int y)
 {
     static const char *vt100_0[62] = { /* 0x41 - 0x7e */
         "↑", "↓", "→", "←", "█", "▚", "☃", /* A - G */
@@ -591,7 +591,7 @@ void
 tclearregion(int x1, int y1, int x2, int y2)
 {
     int x, y, temp;
-    Glyph *gp;
+    cell_st *gp;
 
     if (x1 > x2)
         temp = x1, x1 = x2, x2 = temp;
@@ -619,7 +619,7 @@ void
 tdeletechar(int n)
 {
     int dst, src, size;
-    Glyph *line;
+    cell_st *line;
 
     LIMIT(n, 0, term.col - term.c.x);
 
@@ -628,7 +628,7 @@ tdeletechar(int n)
     size = term.col - src;
     line = term.line[term.c.y];
 
-    memmove(&line[dst], &line[src], size * sizeof(Glyph));
+    memmove(&line[dst], &line[src], size * sizeof(cell_st));
     tclearregion(term.col-n, term.c.y, term.col-1, term.c.y);
 }
 
@@ -636,7 +636,7 @@ void
 tinsertblank(int n)
 {
     int dst, src, size;
-    Glyph *line;
+    cell_st *line;
 
     LIMIT(n, 0, term.col - term.c.x);
 
@@ -645,7 +645,7 @@ tinsertblank(int n)
     size = term.col - dst;
     line = term.line[term.c.y];
 
-    memmove(&line[dst], &line[src], size * sizeof(Glyph));
+    memmove(&line[dst], &line[src], size * sizeof(cell_st));
     tclearregion(src, term.c.y, dst - 1, term.c.y);
 }
 
@@ -1394,7 +1394,7 @@ tputc(rune_t u)
     char c[UTF_SIZ];
     int control;
     int width, len;
-    Glyph *gp;
+    cell_st *gp;
 
     control = ISCONTROL(u);
     if (u < 127) {
@@ -1500,7 +1500,7 @@ check_control_code:
     }
 
     if (IS_SET(MODE_INSERT) && term.c.x+width < term.col) {
-        memmove(gp+width, gp, (term.col - term.c.x - width) * sizeof(Glyph));
+        memmove(gp+width, gp, (term.col - term.c.x - width) * sizeof(cell_st));
         gp->mode &= ~ATTR_WIDE;
     }
 

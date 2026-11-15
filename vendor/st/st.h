@@ -44,15 +44,14 @@ typedef unsigned short ushort;
 
 typedef uint_least32_t rune_t;
 
-#define Glyph Glyph_
 typedef struct {
     rune_t u;         /* character code */
     ushort mode;      /* attribute flags */
     uint16_t fg;      /* foreground  */
     uint16_t bg;      /* background  */
-} Glyph;
+} cell_st;
 
-typedef Glyph *Line;
+typedef cell_st *Line;
 
 void die(const char *, ...);
 void redraw(void);
