@@ -30,7 +30,7 @@
 #define DEFAULT(a, b)           (a) = (a) ? (a) : (b)
 #define LIMIT(x, a, b)          (x) = (x) < (a) ? (a) : (x) > (b) ? (b) : (x)
 #define MODBIT(x, set, bit)     ((set) ? ((x) |= (bit)) : ((x) &= ~(bit)))
-#define IS_SET(flag)            ((term.mode & (flag)) != 0)
+#define IS_SET(flag)            ((term->mode & (flag)) != 0)
 #define ISCONTROLC0(c)          ((c) <= 0x1f || (c) == 0x7f)
 #define ISCONTROLC1(c)          (BETWEEN(c, 0x80, 0x9f))
 #define ISCONTROL(c)            (ISCONTROLC0(c) || ISCONTROLC1(c))
@@ -80,27 +80,6 @@ typedef struct {
     char state;
 } cursor_st;
 
-/* Internal representation of the screen */
-typedef struct {
-    int row;      /* nb row */
-    int col;      /* nb col */
-    cell_st **line; /* screen */
-    cell_st **alt;  /* alternate screen */
-    int *dirty;   /* dirtyness of lines */
-    cursor_st c;    /* cursor */
-    int ocx;      /* old cursor col */
-    int ocy;      /* old cursor row */
-    int top;      /* top    scroll limit */
-    int bot;      /* bottom scroll limit */
-    int mode;     /* terminal mode flags */
-    int esc;      /* escape state flags */
-    char trantbl[4]; /* charset table translation */
-    int charset;  /* current charset */
-    int icharset; /* selected charset for sequence */
-    int *tabs;
-    rune_t lastc; /* last printed char outside of sequence, 0 if control */
-} term_st;
-
 /* CSI Escape sequence structs */
 /* ESC '[' [[ [<priv>] <arg> [;]] <mode> [<mode>]] */
 typedef struct {
@@ -121,58 +100,77 @@ typedef struct {
     size_t len;            /* raw string length */
 } str_seq_st;
 
-static void *xmalloc(size_t);
-static void *xrealloc(void *, size_t);
+/* Internal representation of the screen */
+struct vt_term_st {
+    int row;      /* nb row */
+    int col;      /* nb col */
+    cell_st **line; /* screen */
+    cell_st **alt;  /* alternate screen */
+    int *dirty;   /* dirtyness of lines */
+    cursor_st c;    /* cursor */
+    int ocx;      /* old cursor col */
+    int ocy;      /* old cursor row */
+    int top;      /* top    scroll limit */
+    int bot;      /* bottom scroll limit */
+    int mode;     /* terminal mode flags */
+    int esc;      /* escape state flags */
+    char trantbl[4]; /* charset table translation */
+    int charset;  /* current charset */
+    int icharset; /* selected charset for sequence */
+    int *tabs;
+    rune_t lastc; /* last printed char outside of sequence, 0 if control */
+    cursor_st saved_c[2]; /* cursors saved by DECSC, main and alt screen */
+    csi_seq_st csiescseq;
+    str_seq_st strescseq;
+    vt_config_st config;
+};
 
-static void csidump(void);
-static void csihandle(void);
-static void csiparse(void);
-static void csireset(void);
-static int eschandle(unsigned char);
-static void strdump(void);
-static void strhandle(void);
-static void strreset(void);
+static void *xmalloc(vt_term_st *, size_t);
+static void *xrealloc(vt_term_st *, void *, size_t);
 
-static void tclearregion(int, int, int, int);
-static void tcursor(int);
-static void tdeletechar(int);
-static void tdeleteline(int);
-static void tinsertblank(int);
-static void tinsertblankline(int);
-static void tmoveto(int, int);
-static void tmoveato(int, int);
-static void tnewline(int);
-static void tputtab(int);
-static void tputc(rune_t);
-static void treset(void);
-static void tscrollup(int, int);
-static void tscrolldown(int, int);
-static void tsetattr(const int *, int);
-static void tsetchar(rune_t, const cell_st *, int, int);
-static void tsetdirt(int, int);
-static void tsetscroll(int, int);
-static void tswapscreen(void);
-static void tsetmode(int, int, const int *, int);
-static void tfulldirt(void);
-static void tcontrolcode(unsigned char);
-static void tdectest(char );
-static int tdefcolor(const int *, int *, int);
-static void tdeftran(char);
-static void tstrsequence(unsigned char);
+static void csidump(vt_term_st *);
+static void csihandle(vt_term_st *);
+static void csiparse(vt_term_st *);
+static void csireset(vt_term_st *);
+static int eschandle(vt_term_st *, unsigned char);
+static void strdump(vt_term_st *);
+static void strhandle(vt_term_st *);
+static void strreset(vt_term_st *);
 
-static void drawregion(int, int, int, int);
+static void tclearregion(vt_term_st *, int, int, int, int);
+static void tcursor(vt_term_st *, int);
+static void tdeletechar(vt_term_st *, int);
+static void tdeleteline(vt_term_st *, int);
+static void tinsertblank(vt_term_st *, int);
+static void tinsertblankline(vt_term_st *, int);
+static void tmoveto(vt_term_st *, int, int);
+static void tmoveato(vt_term_st *, int, int);
+static void tnewline(vt_term_st *, int);
+static void tputtab(vt_term_st *, int);
+static void tputc(vt_term_st *, rune_t);
+static void treset(vt_term_st *);
+static void tscrollup(vt_term_st *, int, int);
+static void tscrolldown(vt_term_st *, int, int);
+static void tsetattr(vt_term_st *, const int *, int);
+static void tsetchar(vt_term_st *, rune_t, const cell_st *, int, int);
+static void tsetdirt(vt_term_st *, int, int);
+static void tsetscroll(vt_term_st *, int, int);
+static void tswapscreen(vt_term_st *);
+static void tsetmode(vt_term_st *, int, int, const int *, int);
+static void tfulldirt(vt_term_st *);
+static void tcontrolcode(vt_term_st *, unsigned char);
+static void tdectest(vt_term_st *, char );
+static int tdefcolor(vt_term_st *, const int *, int *, int);
+static void tdeftran(vt_term_st *, char);
+static void tstrsequence(vt_term_st *, unsigned char);
+
+static void drawregion(vt_term_st *, int, int, int, int);
 
 static size_t utf8decode(const char *, rune_t *, size_t);
 static rune_t utf8decodebyte(char, size_t *);
 static size_t utf8encode(rune_t, char *);
 static char utf8encodebyte(rune_t, size_t);
 static size_t utf8validate(rune_t *, size_t);
-
-/* Globals */
-static vt_config_st config;
-static term_st term;
-static csi_seq_st csiescseq;
-static str_seq_st strescseq;
 
 /* identification sequence returned in DA and DECID */
 static char *vtiden = "\033[?6c";
@@ -201,24 +199,24 @@ static const rune_t utfmin[UTF_SIZ + 1] = {       0,    0,  0x80,  0x800,  0x100
 static const rune_t utfmax[UTF_SIZ + 1] = {0x10FFFF, 0x7F, 0x7FF, 0xFFFF, 0x10FFFF};
 
 static void *
-xmalloc(size_t len)
+xmalloc(vt_term_st *term, size_t len)
 {
     void *p = malloc(len);
 
     if (!p) {
-        config.abort("malloc: %s\n", strerror(errno));
+        term->config.abort("malloc: %s\n", strerror(errno));
     }
 
     return p;
 }
 
 static void *
-xrealloc(void *p, size_t len)
+xrealloc(vt_term_st *term, void *p, size_t len)
 {
     p = realloc(p, len);
 
     if (!p) {
-        config.abort("realloc: %s\n", strerror(errno));
+        term->config.abort("realloc: %s\n", strerror(errno));
     }
 
     return p;
@@ -295,12 +293,12 @@ utf8validate(rune_t *u, size_t i)
 }
 
 void
-ttywrite(const char *s, size_t n)
+vt_tty_write(vt_term_st *term, const char *s, size_t n)
 {
     const char *next;
 
     if (!IS_SET(MODE_CRLF)) {
-        config.tty_write_raw(s, n);
+        term->config.tty_write_raw(s, n);
         return;
     }
 
@@ -308,11 +306,11 @@ ttywrite(const char *s, size_t n)
     while (n > 0) {
         if (*s == '\r') {
             next = s + 1;
-            config.tty_write_raw("\r\n", 2);
+            term->config.tty_write_raw("\r\n", 2);
         } else {
             next = memchr(s, '\r', n);
             DEFAULT(next, s + n);
-            config.tty_write_raw(s, next - s);
+            term->config.tty_write_raw(s, next - s);
         }
         n -= next - s;
         s = next;
@@ -320,168 +318,175 @@ ttywrite(const char *s, size_t n)
 }
 
 static void
-tsetdirt(int top, int bot)
+tsetdirt(vt_term_st *term, int top, int bot)
 {
     int i;
 
-    if (term.row <= 0)
+    if (term->row <= 0)
         return;
 
-    LIMIT(top, 0, term.row-1);
-    LIMIT(bot, 0, term.row-1);
+    LIMIT(top, 0, term->row-1);
+    LIMIT(bot, 0, term->row-1);
 
     for (i = top; i <= bot; i++)
-        term.dirty[i] = 1;
+        term->dirty[i] = 1;
 }
 
 static void
-tfulldirt(void)
+tfulldirt(vt_term_st *term)
 {
-    tsetdirt(0, term.row-1);
+    tsetdirt(term, 0, term->row-1);
 }
 
 static void
-tcursor(int mode)
+tcursor(vt_term_st *term, int mode)
 {
-    static cursor_st c[2];
     int alt = IS_SET(MODE_ALTSCREEN);
 
     if (mode == CURSOR_SAVE) {
-        c[alt] = term.c;
+        term->saved_c[alt] = term->c;
     } else if (mode == CURSOR_LOAD) {
-        term.c = c[alt];
-        tmoveto(c[alt].x, c[alt].y);
+        term->c = term->saved_c[alt];
+        tmoveto(term, term->saved_c[alt].x, term->saved_c[alt].y);
     }
 }
 
 static void
-treset(void)
+treset(vt_term_st *term)
 {
     int i;
 
-    memset(&term.c, 0, sizeof(term.c));
-    term.c.attr.fg = defaultfg;
-    term.c.attr.bg = defaultbg;
+    memset(&term->c, 0, sizeof(term->c));
+    term->c.attr.fg = defaultfg;
+    term->c.attr.bg = defaultbg;
 
-    memset(term.tabs, 0, term.col * sizeof(*term.tabs));
-    for (i = tabspaces; i < term.col; i += tabspaces)
-        term.tabs[i] = 1;
-    term.top = 0;
-    term.bot = term.row - 1;
-    term.mode = MODE_WRAP;
-    memset(term.trantbl, CS_USA, sizeof(term.trantbl));
-    term.charset = 0;
+    memset(term->tabs, 0, term->col * sizeof(*term->tabs));
+    for (i = tabspaces; i < term->col; i += tabspaces)
+        term->tabs[i] = 1;
+    term->top = 0;
+    term->bot = term->row - 1;
+    term->mode = MODE_WRAP;
+    memset(term->trantbl, CS_USA, sizeof(term->trantbl));
+    term->charset = 0;
 
     for (i = 0; i < 2; i++) {
-        tmoveto(0, 0);
-        tcursor(CURSOR_SAVE);
-        tclearregion(0, 0, term.col-1, term.row-1);
-        tswapscreen();
+        tmoveto(term, 0, 0);
+        tcursor(term, CURSOR_SAVE);
+        tclearregion(term, 0, 0, term->col-1, term->row-1);
+        tswapscreen(term);
     }
 }
 
-void
-tnew(const vt_config_st *cfg)
+vt_term_st *
+vt_init(const vt_config_st *cfg)
 {
     int col = cfg->col;
     int row = cfg->row;
+    vt_term_st *term;
     int i;
 
-    config = *cfg;
+    term = malloc(sizeof(*term));
 
-    memset(&term, 0, sizeof(term));
-    term.c.attr.fg = defaultfg;
-    term.c.attr.bg = defaultbg;
-    term.col = col;
-    term.row = row;
-    term.line = xmalloc(row * sizeof(cell_st *));
-    term.alt = xmalloc(row * sizeof(cell_st *));
-    term.dirty = xmalloc(row * sizeof(*term.dirty));
-    term.tabs = xmalloc(col * sizeof(*term.tabs));
+    if (!term) {
+        cfg->abort("malloc: %s\n", strerror(errno));
+    }
+
+    memset(term, 0, sizeof(*term));
+    term->config = *cfg;
+    term->c.attr.fg = defaultfg;
+    term->c.attr.bg = defaultbg;
+    term->col = col;
+    term->row = row;
+    term->line = xmalloc(term, row * sizeof(cell_st *));
+    term->alt = xmalloc(term, row * sizeof(cell_st *));
+    term->dirty = xmalloc(term, row * sizeof(*term->dirty));
+    term->tabs = xmalloc(term, col * sizeof(*term->tabs));
 
     for (i = 0; i < row; i++) {
-        term.line[i] = xmalloc(col * sizeof(cell_st));
-        term.alt[i] = xmalloc(col * sizeof(cell_st));
+        term->line[i] = xmalloc(term, col * sizeof(cell_st));
+        term->alt[i] = xmalloc(term, col * sizeof(cell_st));
     }
 
-    treset();
+    treset(term);
+
+    return term;
 }
 
 static void
-tswapscreen(void)
+tswapscreen(vt_term_st *term)
 {
-    cell_st **tmp = term.line;
+    cell_st **tmp = term->line;
 
-    term.line = term.alt;
-    term.alt = tmp;
-    term.mode ^= MODE_ALTSCREEN;
-    tfulldirt();
+    term->line = term->alt;
+    term->alt = tmp;
+    term->mode ^= MODE_ALTSCREEN;
+    tfulldirt(term);
 }
 
 static void
-tscrolldown(int orig, int n)
+tscrolldown(vt_term_st *term, int orig, int n)
 {
     int i;
     cell_st *temp;
 
-    LIMIT(n, 0, term.bot-orig+1);
+    LIMIT(n, 0, term->bot-orig+1);
 
-    tsetdirt(orig, term.bot-n);
-    tclearregion(0, term.bot-n+1, term.col-1, term.bot);
+    tsetdirt(term, orig, term->bot-n);
+    tclearregion(term, 0, term->bot-n+1, term->col-1, term->bot);
 
-    for (i = term.bot; i >= orig+n; i--) {
-        temp = term.line[i];
-        term.line[i] = term.line[i-n];
-        term.line[i-n] = temp;
+    for (i = term->bot; i >= orig+n; i--) {
+        temp = term->line[i];
+        term->line[i] = term->line[i-n];
+        term->line[i-n] = temp;
     }
 }
 
 static void
-tscrollup(int orig, int n)
+tscrollup(vt_term_st *term, int orig, int n)
 {
     int i;
     cell_st *temp;
 
-    LIMIT(n, 0, term.bot-orig+1);
+    LIMIT(n, 0, term->bot-orig+1);
 
-    tclearregion(0, orig, term.col-1, orig+n-1);
-    tsetdirt(orig+n, term.bot);
+    tclearregion(term, 0, orig, term->col-1, orig+n-1);
+    tsetdirt(term, orig+n, term->bot);
 
-    for (i = orig; i <= term.bot-n; i++) {
-        temp = term.line[i];
-        term.line[i] = term.line[i+n];
-        term.line[i+n] = temp;
+    for (i = orig; i <= term->bot-n; i++) {
+        temp = term->line[i];
+        term->line[i] = term->line[i+n];
+        term->line[i+n] = temp;
     }
 }
 
 static void
-tnewline(int first_col)
+tnewline(vt_term_st *term, int first_col)
 {
-    int y = term.c.y;
+    int y = term->c.y;
 
-    if (y == term.bot) {
-        tscrollup(term.top, 1);
+    if (y == term->bot) {
+        tscrollup(term, term->top, 1);
     } else {
         y++;
     }
-    tmoveto(first_col ? 0 : term.c.x, y);
+    tmoveto(term, first_col ? 0 : term->c.x, y);
 }
 
 static void
-csiparse(void)
+csiparse(vt_term_st *term)
 {
-    char *p = csiescseq.buf, *np;
+    char *p = term->csiescseq.buf, *np;
     long int v;
     int sep = ';'; /* colon or semi-colon, but not both */
 
-    csiescseq.narg = 0;
+    term->csiescseq.narg = 0;
     if (*p == '?') {
-        csiescseq.priv = 1;
+        term->csiescseq.priv = 1;
         p++;
     }
 
-    csiescseq.buf[csiescseq.len] = '\0';
-    while (p < csiescseq.buf+csiescseq.len) {
+    term->csiescseq.buf[term->csiescseq.len] = '\0';
+    while (p < term->csiescseq.buf+term->csiescseq.len) {
         np = NULL;
         v = strtol(p, &np, 10);
         if (np == p)
@@ -496,44 +501,44 @@ csiparse(void)
         /* Params can't be negative */
         if (v < 0)
             v = 0;
-        csiescseq.arg[csiescseq.narg++] = v;
+        term->csiescseq.arg[term->csiescseq.narg++] = v;
         p = np;
         if (sep == ';' && *p == ':')
             sep = ':'; /* allow override to colon once */
-        if (*p != sep || csiescseq.narg == ESC_ARG_SIZ)
+        if (*p != sep || term->csiescseq.narg == ESC_ARG_SIZ)
             break;
         p++;
     }
-    csiescseq.mode[0] = *p++;
-    csiescseq.mode[1] = (p < csiescseq.buf+csiescseq.len) ? *p : '\0';
+    term->csiescseq.mode[0] = *p++;
+    term->csiescseq.mode[1] = (p < term->csiescseq.buf+term->csiescseq.len) ? *p : '\0';
 }
 
 /* for absolute user moves, when decom is set */
 static void
-tmoveato(int x, int y)
+tmoveato(vt_term_st *term, int x, int y)
 {
-    tmoveto(x, y + ((term.c.state & CURSOR_ORIGIN) ? term.top: 0));
+    tmoveto(term, x, y + ((term->c.state & CURSOR_ORIGIN) ? term->top: 0));
 }
 
 static void
-tmoveto(int x, int y)
+tmoveto(vt_term_st *term, int x, int y)
 {
     int miny, maxy;
 
-    if (term.c.state & CURSOR_ORIGIN) {
-        miny = term.top;
-        maxy = term.bot;
+    if (term->c.state & CURSOR_ORIGIN) {
+        miny = term->top;
+        maxy = term->bot;
     } else {
         miny = 0;
-        maxy = term.row - 1;
+        maxy = term->row - 1;
     }
-    term.c.state &= ~CURSOR_WRAPNEXT;
-    term.c.x = LIMIT(x, 0, term.col-1);
-    term.c.y = LIMIT(y, miny, maxy);
+    term->c.state &= ~CURSOR_WRAPNEXT;
+    term->c.x = LIMIT(x, 0, term->col-1);
+    term->c.y = LIMIT(y, miny, maxy);
 }
 
 static void
-tsetchar(rune_t u, const cell_st *attr, int x, int y)
+tsetchar(vt_term_st *term, rune_t u, const cell_st *attr, int x, int y)
 {
     static const char *vt100_0[62] = { /* 0x41 - 0x7e */
         "↑", "↓", "→", "←", "█", "▚", "☃", /* A - G */
@@ -549,29 +554,29 @@ tsetchar(rune_t u, const cell_st *attr, int x, int y)
     /*
      * The table is proudly stolen from rxvt.
      */
-    if (term.trantbl[term.charset] == CS_GRAPHIC0 &&
+    if (term->trantbl[term->charset] == CS_GRAPHIC0 &&
        BETWEEN(u, 0x41, 0x7e) && vt100_0[u - 0x41])
         utf8decode(vt100_0[u - 0x41], &u, UTF_SIZ);
 
-    if (term.line[y][x].mode & ATTR_WIDE) {
-        if (x+1 < term.col) {
-            term.line[y][x+1].u = ' ';
-            term.line[y][x+1].mode &= ~ATTR_WDUMMY;
+    if (term->line[y][x].mode & ATTR_WIDE) {
+        if (x+1 < term->col) {
+            term->line[y][x+1].u = ' ';
+            term->line[y][x+1].mode &= ~ATTR_WDUMMY;
         }
-    } else if (term.line[y][x].mode & ATTR_WDUMMY) {
+    } else if (term->line[y][x].mode & ATTR_WDUMMY) {
         if (x > 0) {
-            term.line[y][x-1].u = ' ';
-            term.line[y][x-1].mode &= ~ATTR_WIDE;
+            term->line[y][x-1].u = ' ';
+            term->line[y][x-1].mode &= ~ATTR_WIDE;
         }
     }
 
-    term.dirty[y] = 1;
-    term.line[y][x] = *attr;
-    term.line[y][x].u = u;
+    term->dirty[y] = 1;
+    term->line[y][x] = *attr;
+    term->line[y][x].u = u;
 }
 
 static void
-tclearregion(int x1, int y1, int x2, int y2)
+tclearregion(vt_term_st *term, int x1, int y1, int x2, int y2)
 {
     int x, y, temp;
     cell_st *gp;
@@ -581,17 +586,17 @@ tclearregion(int x1, int y1, int x2, int y2)
     if (y1 > y2)
         temp = y1, y1 = y2, y2 = temp;
 
-    LIMIT(x1, 0, term.col-1);
-    LIMIT(x2, 0, term.col-1);
-    LIMIT(y1, 0, term.row-1);
-    LIMIT(y2, 0, term.row-1);
+    LIMIT(x1, 0, term->col-1);
+    LIMIT(x2, 0, term->col-1);
+    LIMIT(y1, 0, term->row-1);
+    LIMIT(y2, 0, term->row-1);
 
     for (y = y1; y <= y2; y++) {
-        term.dirty[y] = 1;
+        term->dirty[y] = 1;
         for (x = x1; x <= x2; x++) {
-            gp = &term.line[y][x];
-            gp->fg = term.c.attr.fg;
-            gp->bg = term.c.attr.bg;
+            gp = &term->line[y][x];
+            gp->fg = term->c.attr.fg;
+            gp->bg = term->c.attr.bg;
             gp->mode = 0;
             gp->u = ' ';
         }
@@ -599,62 +604,62 @@ tclearregion(int x1, int y1, int x2, int y2)
 }
 
 static void
-tdeletechar(int n)
+tdeletechar(vt_term_st *term, int n)
 {
     int dst, src, size;
     cell_st *line;
 
-    LIMIT(n, 0, term.col - term.c.x);
+    LIMIT(n, 0, term->col - term->c.x);
 
-    dst = term.c.x;
-    src = term.c.x + n;
-    size = term.col - src;
-    line = term.line[term.c.y];
+    dst = term->c.x;
+    src = term->c.x + n;
+    size = term->col - src;
+    line = term->line[term->c.y];
 
     memmove(&line[dst], &line[src], size * sizeof(cell_st));
-    tclearregion(term.col-n, term.c.y, term.col-1, term.c.y);
+    tclearregion(term, term->col-n, term->c.y, term->col-1, term->c.y);
 }
 
 static void
-tinsertblank(int n)
+tinsertblank(vt_term_st *term, int n)
 {
     int dst, src, size;
     cell_st *line;
 
-    LIMIT(n, 0, term.col - term.c.x);
+    LIMIT(n, 0, term->col - term->c.x);
 
-    dst = term.c.x + n;
-    src = term.c.x;
-    size = term.col - dst;
-    line = term.line[term.c.y];
+    dst = term->c.x + n;
+    src = term->c.x;
+    size = term->col - dst;
+    line = term->line[term->c.y];
 
     memmove(&line[dst], &line[src], size * sizeof(cell_st));
-    tclearregion(src, term.c.y, dst - 1, term.c.y);
+    tclearregion(term, src, term->c.y, dst - 1, term->c.y);
 }
 
 static void
-tinsertblankline(int n)
+tinsertblankline(vt_term_st *term, int n)
 {
-    if (BETWEEN(term.c.y, term.top, term.bot))
-        tscrolldown(term.c.y, n);
+    if (BETWEEN(term->c.y, term->top, term->bot))
+        tscrolldown(term, term->c.y, n);
 }
 
 static void
-tdeleteline(int n)
+tdeleteline(vt_term_st *term, int n)
 {
-    if (BETWEEN(term.c.y, term.top, term.bot))
-        tscrollup(term.c.y, n);
+    if (BETWEEN(term->c.y, term->top, term->bot))
+        tscrollup(term, term->c.y, n);
 }
 
 static int
-tdefcolor(const int *attr, int *npar, int l)
+tdefcolor(vt_term_st *term, const int *attr, int *npar, int l)
 {
     int idx = -1;
 
     switch (attr[*npar + 1]) {
     case 2: /* direct color in RGB space, unsupported */
         if (*npar + 4 >= l) {
-            config.debug(
+            term->config.debug(
                 "erresc(38): Incorrect number of parameters (%d)\n",
                 *npar);
             break;
@@ -664,14 +669,14 @@ tdefcolor(const int *attr, int *npar, int l)
         break;
     case 5: /* indexed color */
         if (*npar + 2 >= l) {
-            config.debug(
+            term->config.debug(
                 "erresc(38): Incorrect number of parameters (%d)\n",
                 *npar);
             break;
         }
         *npar += 2;
         if (!BETWEEN(attr[*npar], 0, 255))
-            config.debug("erresc: bad fgcolor %d\n", attr[*npar]);
+            term->config.debug("erresc: bad fgcolor %d\n", attr[*npar]);
         else
             idx = attr[*npar];
         break;
@@ -680,7 +685,7 @@ tdefcolor(const int *attr, int *npar, int l)
     case 3: /* direct color in CMY space */
     case 4: /* direct color in CMYK space */
     default:
-        config.debug("erresc(38): gfx attr %d unknown\n", attr[*npar]);
+        term->config.debug("erresc(38): gfx attr %d unknown\n", attr[*npar]);
         break;
     }
 
@@ -688,7 +693,7 @@ tdefcolor(const int *attr, int *npar, int l)
 }
 
 static void
-tsetattr(const int *attr, int l)
+tsetattr(vt_term_st *term, const int *attr, int l)
 {
     int i;
     int idx;
@@ -696,7 +701,7 @@ tsetattr(const int *attr, int l)
     for (i = 0; i < l; i++) {
         switch (attr[i]) {
         case 0:
-            term.c.attr.mode &= ~(
+            term->c.attr.mode &= ~(
                 ATTR_BOLD       |
                 ATTR_FAINT      |
                 ATTR_ITALIC     |
@@ -704,87 +709,87 @@ tsetattr(const int *attr, int l)
                 ATTR_REVERSE    |
                 ATTR_INVISIBLE  |
                 ATTR_STRUCK     );
-            term.c.attr.fg = defaultfg;
-            term.c.attr.bg = defaultbg;
+            term->c.attr.fg = defaultfg;
+            term->c.attr.bg = defaultbg;
             break;
         case 1:
-            term.c.attr.mode |= ATTR_BOLD;
+            term->c.attr.mode |= ATTR_BOLD;
             break;
         case 2:
-            term.c.attr.mode |= ATTR_FAINT;
+            term->c.attr.mode |= ATTR_FAINT;
             break;
         case 3:
-            term.c.attr.mode |= ATTR_ITALIC;
+            term->c.attr.mode |= ATTR_ITALIC;
             break;
         case 4:
-            term.c.attr.mode |= ATTR_UNDERLINE;
+            term->c.attr.mode |= ATTR_UNDERLINE;
             break;
         case 5: /* slow blink, unsupported */
         case 6: /* rapid blink, unsupported */
             break;
         case 7:
-            term.c.attr.mode |= ATTR_REVERSE;
+            term->c.attr.mode |= ATTR_REVERSE;
             break;
         case 8:
-            term.c.attr.mode |= ATTR_INVISIBLE;
+            term->c.attr.mode |= ATTR_INVISIBLE;
             break;
         case 9:
-            term.c.attr.mode |= ATTR_STRUCK;
+            term->c.attr.mode |= ATTR_STRUCK;
             break;
         case 22:
-            term.c.attr.mode &= ~(ATTR_BOLD | ATTR_FAINT);
+            term->c.attr.mode &= ~(ATTR_BOLD | ATTR_FAINT);
             break;
         case 23:
-            term.c.attr.mode &= ~ATTR_ITALIC;
+            term->c.attr.mode &= ~ATTR_ITALIC;
             break;
         case 24:
-            term.c.attr.mode &= ~ATTR_UNDERLINE;
+            term->c.attr.mode &= ~ATTR_UNDERLINE;
             break;
         case 25: /* blink off, unsupported */
             break;
         case 27:
-            term.c.attr.mode &= ~ATTR_REVERSE;
+            term->c.attr.mode &= ~ATTR_REVERSE;
             break;
         case 28:
-            term.c.attr.mode &= ~ATTR_INVISIBLE;
+            term->c.attr.mode &= ~ATTR_INVISIBLE;
             break;
         case 29:
-            term.c.attr.mode &= ~ATTR_STRUCK;
+            term->c.attr.mode &= ~ATTR_STRUCK;
             break;
         case 38:
-            if ((idx = tdefcolor(attr, &i, l)) >= 0)
-                term.c.attr.fg = idx;
+            if ((idx = tdefcolor(term, attr, &i, l)) >= 0)
+                term->c.attr.fg = idx;
             break;
         case 39: /* set foreground color to default */
-            term.c.attr.fg = defaultfg;
+            term->c.attr.fg = defaultfg;
             break;
         case 48:
-            if ((idx = tdefcolor(attr, &i, l)) >= 0)
-                term.c.attr.bg = idx;
+            if ((idx = tdefcolor(term, attr, &i, l)) >= 0)
+                term->c.attr.bg = idx;
             break;
         case 49: /* set background color to default */
-            term.c.attr.bg = defaultbg;
+            term->c.attr.bg = defaultbg;
             break;
         case 58:
             /* This starts a sequence to change the color of
              * "underline" pixels. We don't support that and
              * instead eat up a following "5;n" or "2;r;g;b". */
-            tdefcolor(attr, &i, l);
+            tdefcolor(term, attr, &i, l);
             break;
         default:
             if (BETWEEN(attr[i], 30, 37)) {
-                term.c.attr.fg = attr[i] - 30;
+                term->c.attr.fg = attr[i] - 30;
             } else if (BETWEEN(attr[i], 40, 47)) {
-                term.c.attr.bg = attr[i] - 40;
+                term->c.attr.bg = attr[i] - 40;
             } else if (BETWEEN(attr[i], 90, 97)) {
-                term.c.attr.fg = attr[i] - 90 + 8;
+                term->c.attr.fg = attr[i] - 90 + 8;
             } else if (BETWEEN(attr[i], 100, 107)) {
-                term.c.attr.bg = attr[i] - 100 + 8;
+                term->c.attr.bg = attr[i] - 100 + 8;
             } else {
-                config.debug(
+                term->config.debug(
                     "erresc(default): gfx attr %d unknown\n",
                     attr[i]);
-                csidump();
+                csidump(term);
             }
             break;
         }
@@ -792,23 +797,23 @@ tsetattr(const int *attr, int l)
 }
 
 static void
-tsetscroll(int t, int b)
+tsetscroll(vt_term_st *term, int t, int b)
 {
     int temp;
 
-    LIMIT(t, 0, term.row-1);
-    LIMIT(b, 0, term.row-1);
+    LIMIT(t, 0, term->row-1);
+    LIMIT(b, 0, term->row-1);
     if (t > b) {
         temp = t;
         t = b;
         b = temp;
     }
-    term.top = t;
-    term.bot = b;
+    term->top = t;
+    term->bot = b;
 }
 
 static void
-tsetmode(int priv, int set, const int *args, int narg)
+tsetmode(vt_term_st *term, int priv, int set, const int *args, int narg)
 {
     int alt; const int *lim;
 
@@ -816,17 +821,17 @@ tsetmode(int priv, int set, const int *args, int narg)
         if (priv) {
             switch (*args) {
             case 1: /* DECCKM -- Cursor key */
-                config.set_mode(set, MODE_APPCURSOR);
+                term->config.set_mode(set, MODE_APPCURSOR);
                 break;
             case 5: /* DECSCNM -- Reverse video */
-                config.set_mode(set, MODE_REVERSE);
+                term->config.set_mode(set, MODE_REVERSE);
                 break;
             case 6: /* DECOM -- Origin */
-                MODBIT(term.c.state, set, CURSOR_ORIGIN);
-                tmoveato(0, 0);
+                MODBIT(term->c.state, set, CURSOR_ORIGIN);
+                tmoveato(term, 0, 0);
                 break;
             case 7: /* DECAWM -- Auto wrap */
-                MODBIT(term.mode, set, MODE_WRAP);
+                MODBIT(term->mode, set, MODE_WRAP);
                 break;
             case 0:  /* Error (IGNORED) */
             case 2:  /* DECANM -- ANSI/VT52 (IGNORED) */
@@ -839,30 +844,30 @@ tsetmode(int priv, int set, const int *args, int narg)
             case 12: /* att610 -- Start blinking cursor (IGNORED) */
                 break;
             case 25: /* DECTCEM -- Text Cursor Enable Mode */
-                config.set_mode(!set, MODE_HIDE);
+                term->config.set_mode(!set, MODE_HIDE);
                 break;
             case 1034: /* 1034: enable 8-bit mode for keyboard input (IGNORED) */
                 break;
             case 1049: /* swap screen & set/restore cursor as xterm */
-                tcursor((set) ? CURSOR_SAVE : CURSOR_LOAD);
+                tcursor(term, (set) ? CURSOR_SAVE : CURSOR_LOAD);
                 /* FALLTHROUGH */
             case 47: /* swap screen buffer */
             case 1047: /* swap screen buffer */
                 alt = IS_SET(MODE_ALTSCREEN);
                 if (alt) {
-                    tclearregion(0, 0, term.col-1,
-                            term.row-1);
+                    tclearregion(term, 0, 0, term->col-1,
+                            term->row-1);
                 }
                 if (set ^ alt) /* set is always 1 or 0 */
-                    tswapscreen();
+                    tswapscreen(term);
                 if (*args != 1049)
                     break;
                 /* FALLTHROUGH */
             case 1048: /* save/restore cursor (like DECSC/DECRC) */
-                tcursor((set) ? CURSOR_SAVE : CURSOR_LOAD);
+                tcursor(term, (set) ? CURSOR_SAVE : CURSOR_LOAD);
                 break;
             default:
-                config.debug(
+                term->config.debug(
                     "erresc: unknown private set/reset mode %d\n",
                     *args);
                 break;
@@ -872,18 +877,18 @@ tsetmode(int priv, int set, const int *args, int narg)
             case 0:  /* Error (IGNORED) */
                 break;
             case 2:
-                config.set_mode(set, MODE_KBDLOCK);
+                term->config.set_mode(set, MODE_KBDLOCK);
                 break;
             case 4:  /* IRM -- Insertion-replacement */
-                MODBIT(term.mode, set, MODE_INSERT);
+                MODBIT(term->mode, set, MODE_INSERT);
                 break;
             case 12: /* SRM -- Send/Receive (IGNORED) */
                 break;
             case 20: /* LNM -- Linefeed/new line */
-                MODBIT(term.mode, set, MODE_CRLF);
+                MODBIT(term->mode, set, MODE_CRLF);
                 break;
             default:
-                config.debug(
+                term->config.debug(
                     "erresc: unknown set/reset mode %d\n",
                     *args);
                 break;
@@ -893,64 +898,64 @@ tsetmode(int priv, int set, const int *args, int narg)
 }
 
 static void
-csihandle(void)
+csihandle(vt_term_st *term)
 {
     char buf[40];
     int len;
 
-    switch (csiescseq.mode[0]) {
+    switch (term->csiescseq.mode[0]) {
     default:
     unknown:
-        config.debug("erresc: unknown csi ");
-        csidump();
+        term->config.debug("erresc: unknown csi ");
+        csidump(term);
         break;
     case '@': /* ICH -- Insert <n> blank char */
-        DEFAULT(csiescseq.arg[0], 1);
-        tinsertblank(csiescseq.arg[0]);
+        DEFAULT(term->csiescseq.arg[0], 1);
+        tinsertblank(term, term->csiescseq.arg[0]);
         break;
     case 'A': /* CUU -- Cursor <n> Up */
-        DEFAULT(csiescseq.arg[0], 1);
-        tmoveto(term.c.x, term.c.y-csiescseq.arg[0]);
+        DEFAULT(term->csiescseq.arg[0], 1);
+        tmoveto(term, term->c.x, term->c.y-term->csiescseq.arg[0]);
         break;
     case 'B': /* CUD -- Cursor <n> Down */
     case 'e': /* VPR --Cursor <n> Down */
-        DEFAULT(csiescseq.arg[0], 1);
-        tmoveto(term.c.x, term.c.y+csiescseq.arg[0]);
+        DEFAULT(term->csiescseq.arg[0], 1);
+        tmoveto(term, term->c.x, term->c.y+term->csiescseq.arg[0]);
         break;
     case 'c': /* DA -- Device Attributes */
-        if (csiescseq.arg[0] == 0)
-            ttywrite(vtiden, strlen(vtiden));
+        if (term->csiescseq.arg[0] == 0)
+            vt_tty_write(term, vtiden, strlen(vtiden));
         break;
     case 'b': /* REP -- if last char is printable print it <n> more times */
-        LIMIT(csiescseq.arg[0], 1, term.row * term.col);
-        if (term.lastc)
-            while (csiescseq.arg[0]-- > 0)
-                tputc(term.lastc);
+        LIMIT(term->csiescseq.arg[0], 1, term->row * term->col);
+        if (term->lastc)
+            while (term->csiescseq.arg[0]-- > 0)
+                tputc(term, term->lastc);
         break;
     case 'C': /* CUF -- Cursor <n> Forward */
     case 'a': /* HPR -- Cursor <n> Forward */
-        DEFAULT(csiescseq.arg[0], 1);
-        tmoveto(term.c.x+csiescseq.arg[0], term.c.y);
+        DEFAULT(term->csiescseq.arg[0], 1);
+        tmoveto(term, term->c.x+term->csiescseq.arg[0], term->c.y);
         break;
     case 'D': /* CUB -- Cursor <n> Backward */
-        DEFAULT(csiescseq.arg[0], 1);
-        tmoveto(term.c.x-csiescseq.arg[0], term.c.y);
+        DEFAULT(term->csiescseq.arg[0], 1);
+        tmoveto(term, term->c.x-term->csiescseq.arg[0], term->c.y);
         break;
     case 'E': /* CNL -- Cursor <n> Down and first col */
-        DEFAULT(csiescseq.arg[0], 1);
-        tmoveto(0, term.c.y+csiescseq.arg[0]);
+        DEFAULT(term->csiescseq.arg[0], 1);
+        tmoveto(term, 0, term->c.y+term->csiescseq.arg[0]);
         break;
     case 'F': /* CPL -- Cursor <n> Up and first col */
-        DEFAULT(csiescseq.arg[0], 1);
-        tmoveto(0, term.c.y-csiescseq.arg[0]);
+        DEFAULT(term->csiescseq.arg[0], 1);
+        tmoveto(term, 0, term->c.y-term->csiescseq.arg[0]);
         break;
     case 'g': /* TBC -- Tabulation clear */
-        switch (csiescseq.arg[0]) {
+        switch (term->csiescseq.arg[0]) {
         case 0: /* clear current tab stop */
-            term.tabs[term.c.x] = 0;
+            term->tabs[term->c.x] = 0;
             break;
         case 3: /* clear all the tabs */
-            memset(term.tabs, 0, term.col * sizeof(*term.tabs));
+            memset(term->tabs, 0, term->col * sizeof(*term->tabs));
             break;
         default:
             goto unknown;
@@ -958,135 +963,135 @@ csihandle(void)
         break;
     case 'G': /* CHA -- Move to <col> */
     case '`': /* HPA */
-        DEFAULT(csiescseq.arg[0], 1);
-        tmoveto(csiescseq.arg[0]-1, term.c.y);
+        DEFAULT(term->csiescseq.arg[0], 1);
+        tmoveto(term, term->csiescseq.arg[0]-1, term->c.y);
         break;
     case 'H': /* CUP -- Move to <row> <col> */
     case 'f': /* HVP */
-        DEFAULT(csiescseq.arg[0], 1);
-        DEFAULT(csiescseq.arg[1], 1);
-        tmoveato(csiescseq.arg[1]-1, csiescseq.arg[0]-1);
+        DEFAULT(term->csiescseq.arg[0], 1);
+        DEFAULT(term->csiescseq.arg[1], 1);
+        tmoveato(term, term->csiescseq.arg[1]-1, term->csiescseq.arg[0]-1);
         break;
     case 'I': /* CHT -- Cursor Forward Tabulation <n> tab stops */
-        DEFAULT(csiescseq.arg[0], 1);
-        tputtab(csiescseq.arg[0]);
+        DEFAULT(term->csiescseq.arg[0], 1);
+        tputtab(term, term->csiescseq.arg[0]);
         break;
     case 'J': /* ED -- Clear screen */
-        switch (csiescseq.arg[0]) {
+        switch (term->csiescseq.arg[0]) {
         case 0: /* below */
-            tclearregion(term.c.x, term.c.y, term.col-1, term.c.y);
-            if (term.c.y < term.row-1) {
-                tclearregion(0, term.c.y+1, term.col-1,
-                        term.row-1);
+            tclearregion(term, term->c.x, term->c.y, term->col-1, term->c.y);
+            if (term->c.y < term->row-1) {
+                tclearregion(term, 0, term->c.y+1, term->col-1,
+                        term->row-1);
             }
             break;
         case 1: /* above */
-            if (term.c.y > 0)
-                tclearregion(0, 0, term.col-1, term.c.y-1);
-            tclearregion(0, term.c.y, term.c.x, term.c.y);
+            if (term->c.y > 0)
+                tclearregion(term, 0, 0, term->col-1, term->c.y-1);
+            tclearregion(term, 0, term->c.y, term->c.x, term->c.y);
             break;
         case 2: /* all */
-            tclearregion(0, 0, term.col-1, term.row-1);
+            tclearregion(term, 0, 0, term->col-1, term->row-1);
             break;
         default:
             goto unknown;
         }
         break;
     case 'K': /* EL -- Clear line */
-        switch (csiescseq.arg[0]) {
+        switch (term->csiescseq.arg[0]) {
         case 0: /* right */
-            tclearregion(term.c.x, term.c.y, term.col-1,
-                    term.c.y);
+            tclearregion(term, term->c.x, term->c.y, term->col-1,
+                    term->c.y);
             break;
         case 1: /* left */
-            tclearregion(0, term.c.y, term.c.x, term.c.y);
+            tclearregion(term, 0, term->c.y, term->c.x, term->c.y);
             break;
         case 2: /* all */
-            tclearregion(0, term.c.y, term.col-1, term.c.y);
+            tclearregion(term, 0, term->c.y, term->col-1, term->c.y);
             break;
         }
         break;
     case 'S': /* SU -- Scroll <n> line up */
-        if (csiescseq.priv) break;
-        DEFAULT(csiescseq.arg[0], 1);
-        tscrollup(term.top, csiescseq.arg[0]);
+        if (term->csiescseq.priv) break;
+        DEFAULT(term->csiescseq.arg[0], 1);
+        tscrollup(term, term->top, term->csiescseq.arg[0]);
         break;
     case 'T': /* SD -- Scroll <n> line down */
-        DEFAULT(csiescseq.arg[0], 1);
-        tscrolldown(term.top, csiescseq.arg[0]);
+        DEFAULT(term->csiescseq.arg[0], 1);
+        tscrolldown(term, term->top, term->csiescseq.arg[0]);
         break;
     case 'L': /* IL -- Insert <n> blank lines */
-        DEFAULT(csiescseq.arg[0], 1);
-        tinsertblankline(csiescseq.arg[0]);
+        DEFAULT(term->csiescseq.arg[0], 1);
+        tinsertblankline(term, term->csiescseq.arg[0]);
         break;
     case 'l': /* RM -- Reset Mode */
-        tsetmode(csiescseq.priv, 0, csiescseq.arg, csiescseq.narg);
+        tsetmode(term, term->csiescseq.priv, 0, term->csiescseq.arg, term->csiescseq.narg);
         break;
     case 'M': /* DL -- Delete <n> lines */
-        DEFAULT(csiescseq.arg[0], 1);
-        tdeleteline(csiescseq.arg[0]);
+        DEFAULT(term->csiescseq.arg[0], 1);
+        tdeleteline(term, term->csiescseq.arg[0]);
         break;
     case 'X': /* ECH -- Erase <n> char */
-        DEFAULT(csiescseq.arg[0], 1);
-        tclearregion(term.c.x, term.c.y,
-                term.c.x + csiescseq.arg[0] - 1, term.c.y);
+        DEFAULT(term->csiescseq.arg[0], 1);
+        tclearregion(term, term->c.x, term->c.y,
+                term->c.x + term->csiescseq.arg[0] - 1, term->c.y);
         break;
     case 'P': /* DCH -- Delete <n> char */
-        DEFAULT(csiescseq.arg[0], 1);
-        tdeletechar(csiescseq.arg[0]);
+        DEFAULT(term->csiescseq.arg[0], 1);
+        tdeletechar(term, term->csiescseq.arg[0]);
         break;
     case 'Z': /* CBT -- Cursor Backward Tabulation <n> tab stops */
-        DEFAULT(csiescseq.arg[0], 1);
-        tputtab(-csiescseq.arg[0]);
+        DEFAULT(term->csiescseq.arg[0], 1);
+        tputtab(term, -term->csiescseq.arg[0]);
         break;
     case 'd': /* VPA -- Move to <row> */
-        DEFAULT(csiescseq.arg[0], 1);
-        tmoveato(term.c.x, csiescseq.arg[0]-1);
+        DEFAULT(term->csiescseq.arg[0], 1);
+        tmoveato(term, term->c.x, term->csiescseq.arg[0]-1);
         break;
     case 'h': /* SM -- Set terminal mode */
-        tsetmode(csiescseq.priv, 1, csiescseq.arg, csiescseq.narg);
+        tsetmode(term, term->csiescseq.priv, 1, term->csiescseq.arg, term->csiescseq.narg);
         break;
     case 'm': /* SGR -- Terminal attribute (color) */
-        tsetattr(csiescseq.arg, csiescseq.narg);
+        tsetattr(term, term->csiescseq.arg, term->csiescseq.narg);
         break;
     case 'n': /* DSR -- Device Status Report */
-        switch (csiescseq.arg[0]) {
+        switch (term->csiescseq.arg[0]) {
         case 5: /* Status Report "OK" `0n` */
-            ttywrite("\033[0n", sizeof("\033[0n") - 1);
+            vt_tty_write(term, "\033[0n", sizeof("\033[0n") - 1);
             break;
         case 6: /* Report Cursor Position (CPR) "<row>;<column>R" */
             len = snprintf(buf, sizeof(buf), "\033[%i;%iR",
-                           term.c.y+1, term.c.x+1);
-            ttywrite(buf, len);
+                           term->c.y+1, term->c.x+1);
+            vt_tty_write(term, buf, len);
             break;
         default:
             goto unknown;
         }
         break;
     case 'r': /* DECSTBM -- Set Scrolling Region */
-        if (csiescseq.priv) {
+        if (term->csiescseq.priv) {
             goto unknown;
         } else {
-            DEFAULT(csiescseq.arg[0], 1);
-            DEFAULT(csiescseq.arg[1], term.row);
-            tsetscroll(csiescseq.arg[0]-1, csiescseq.arg[1]-1);
-            tmoveato(0, 0);
+            DEFAULT(term->csiescseq.arg[0], 1);
+            DEFAULT(term->csiescseq.arg[1], term->row);
+            tsetscroll(term, term->csiescseq.arg[0]-1, term->csiescseq.arg[1]-1);
+            tmoveato(term, 0, 0);
         }
         break;
     case 's': /* DECSC -- Save cursor position (ANSI.SYS) */
-        tcursor(CURSOR_SAVE);
+        tcursor(term, CURSOR_SAVE);
         break;
     case 'u': /* DECRC -- Restore cursor position (ANSI.SYS) */
-        if (csiescseq.priv) {
+        if (term->csiescseq.priv) {
             goto unknown;
         } else {
-            tcursor(CURSOR_LOAD);
+            tcursor(term, CURSOR_LOAD);
         }
         break;
     case ' ':
-        switch (csiescseq.mode[1]) {
+        switch (term->csiescseq.mode[1]) {
         case 'q': /* DECSCUSR -- Set Cursor Style */
-            if (config.set_cursor(csiescseq.arg[0]))
+            if (term->config.set_cursor(term->csiescseq.arg[0]))
                 goto unknown;
             break;
         default:
@@ -1097,41 +1102,41 @@ csihandle(void)
 }
 
 static void
-csidump(void)
+csidump(vt_term_st *term)
 {
     size_t i;
     unsigned int c;
 
-    config.debug("ESC[");
-    for (i = 0; i < csiescseq.len; i++) {
-        c = csiescseq.buf[i] & 0xff;
+    term->config.debug("ESC[");
+    for (i = 0; i < term->csiescseq.len; i++) {
+        c = term->csiescseq.buf[i] & 0xff;
         if (isprint(c)) {
-            config.debug("%c", c);
+            term->config.debug("%c", c);
         } else if (c == '\n') {
-            config.debug("(\\n)");
+            term->config.debug("(\\n)");
         } else if (c == '\r') {
-            config.debug("(\\r)");
+            term->config.debug("(\\r)");
         } else if (c == 0x1b) {
-            config.debug("(\\e)");
+            term->config.debug("(\\e)");
         } else {
-            config.debug("(%02x)", c);
+            term->config.debug("(%02x)", c);
         }
     }
-    config.debug("\n");
+    term->config.debug("\n");
 }
 
 static void
-csireset(void)
+csireset(vt_term_st *term)
 {
-    memset(&csiescseq, 0, sizeof(csiescseq));
+    memset(&term->csiescseq, 0, sizeof(term->csiescseq));
 }
 
 static void
-strhandle(void)
+strhandle(vt_term_st *term)
 {
-    term.esc &= ~(ESC_STR_END|ESC_STR);
+    term->esc &= ~(ESC_STR_END|ESC_STR);
 
-    switch (strescseq.type) {
+    switch (term->strescseq.type) {
     case 'k': /* old title set compatibility */
     case 'P': /* DCS -- Device Control String */
     case '_': /* APC -- Application Program Command */
@@ -1139,139 +1144,139 @@ strhandle(void)
         return;
     }
 
-    config.debug("erresc: unknown str ");
-    strdump();
+    term->config.debug("erresc: unknown str ");
+    strdump(term);
 }
 
 static void
-strdump(void)
+strdump(vt_term_st *term)
 {
     size_t i;
     unsigned int c;
 
-    config.debug("ESC%c", strescseq.type);
-    for (i = 0; i < strescseq.len; i++) {
-        c = strescseq.buf[i] & 0xff;
+    term->config.debug("ESC%c", term->strescseq.type);
+    for (i = 0; i < term->strescseq.len; i++) {
+        c = term->strescseq.buf[i] & 0xff;
         if (c == '\0') {
-            config.debug("\n");
+            term->config.debug("\n");
             return;
         } else if (isprint(c)) {
-            config.debug("%c", c);
+            term->config.debug("%c", c);
         } else if (c == '\n') {
-            config.debug("(\\n)");
+            term->config.debug("(\\n)");
         } else if (c == '\r') {
-            config.debug("(\\r)");
+            term->config.debug("(\\r)");
         } else if (c == 0x1b) {
-            config.debug("(\\e)");
+            term->config.debug("(\\e)");
         } else {
-            config.debug("(%02x)", c);
+            term->config.debug("(%02x)", c);
         }
     }
-    config.debug("ESC\\\n");
+    term->config.debug("ESC\\\n");
 }
 
 static void
-strreset(void)
+strreset(vt_term_st *term)
 {
-    strescseq.type = 0;
-    strescseq.buf = xrealloc(strescseq.buf, STR_BUF_SIZ);
-    strescseq.siz = STR_BUF_SIZ;
-    strescseq.len = 0;
+    term->strescseq.type = 0;
+    term->strescseq.buf = xrealloc(term, term->strescseq.buf, STR_BUF_SIZ);
+    term->strescseq.siz = STR_BUF_SIZ;
+    term->strescseq.len = 0;
 }
 
 static void
-tputtab(int n)
+tputtab(vt_term_st *term, int n)
 {
-    int x = term.c.x;
+    int x = term->c.x;
 
     if (n > 0) {
-        while (x < term.col && n--)
-            for (++x; x < term.col && !term.tabs[x]; ++x)
+        while (x < term->col && n--)
+            for (++x; x < term->col && !term->tabs[x]; ++x)
                 /* nothing */ ;
     } else if (n < 0) {
         while (x > 0 && n++)
-            for (--x; x > 0 && !term.tabs[x]; --x)
+            for (--x; x > 0 && !term->tabs[x]; --x)
                 /* nothing */ ;
     }
-    term.c.x = LIMIT(x, 0, term.col-1);
+    term->c.x = LIMIT(x, 0, term->col-1);
 }
 
 static void
-tdeftran(char ascii)
+tdeftran(vt_term_st *term, char ascii)
 {
     static char cs[] = "0B";
     static int vcs[] = {CS_GRAPHIC0, CS_USA};
     char *p;
 
     if ((p = strchr(cs, ascii)) == NULL) {
-        config.debug("esc unhandled charset: ESC ( %c\n", ascii);
+        term->config.debug("esc unhandled charset: ESC ( %c\n", ascii);
     } else {
-        term.trantbl[term.icharset] = vcs[p - cs];
+        term->trantbl[term->icharset] = vcs[p - cs];
     }
 }
 
 static void
-tdectest(char c)
+tdectest(vt_term_st *term, char c)
 {
     int x, y;
 
     if (c == '8') { /* DEC screen alignment test. */
-        for (x = 0; x < term.col; ++x) {
-            for (y = 0; y < term.row; ++y)
-                tsetchar('E', &term.c.attr, x, y);
+        for (x = 0; x < term->col; ++x) {
+            for (y = 0; y < term->row; ++y)
+                tsetchar(term, 'E', &term->c.attr, x, y);
         }
     }
 }
 
 static void
-tstrsequence(unsigned char c)
+tstrsequence(vt_term_st *term, unsigned char c)
 {
-    strreset();
-    strescseq.type = c;
-    term.esc |= ESC_STR;
+    strreset(term);
+    term->strescseq.type = c;
+    term->esc |= ESC_STR;
 }
 
 static void
-tcontrolcode(unsigned char ascii)
+tcontrolcode(vt_term_st *term, unsigned char ascii)
 {
     switch (ascii) {
     case '\t':   /* HT */
-        tputtab(1);
+        tputtab(term, 1);
         return;
     case '\b':   /* BS */
-        tmoveto(term.c.x-1, term.c.y);
+        tmoveto(term, term->c.x-1, term->c.y);
         return;
     case '\r':   /* CR */
-        tmoveto(0, term.c.y);
+        tmoveto(term, 0, term->c.y);
         return;
     case '\f':   /* LF */
     case '\v':   /* VT */
     case '\n':   /* LF */
         /* go to first col if the mode is set */
-        tnewline(IS_SET(MODE_CRLF));
+        tnewline(term, IS_SET(MODE_CRLF));
         return;
     case '\a':   /* BEL */
-        if (term.esc & ESC_STR_END) {
+        if (term->esc & ESC_STR_END) {
             /* backwards compatibility to xterm */
-            strhandle();
+            strhandle(term);
         } else {
-            config.bell();
+            term->config.bell();
         }
         break;
     case '\033': /* ESC */
-        csireset();
-        term.esc &= ~(ESC_CSI|ESC_ALTCHARSET|ESC_TEST);
-        term.esc |= ESC_START;
+        csireset(term);
+        term->esc &= ~(ESC_CSI|ESC_ALTCHARSET|ESC_TEST);
+        term->esc |= ESC_START;
         return;
     case '\016': /* SO (LS1 -- Locking shift 1) */
     case '\017': /* SI (LS0 -- Locking shift 0) */
-        term.charset = 1 - (ascii - '\016');
+        term->charset = 1 - (ascii - '\016');
         return;
     case '\032': /* SUB */
-        tsetchar('?', &term.c.attr, term.c.x, term.c.y);
+        tsetchar(term, '?', &term->c.attr, term->c.x, term->c.y);
         /* FALLTHROUGH */
     case '\030': /* CAN */
-        csireset();
+        csireset(term);
         break;
     case '\005': /* ENQ (IGNORED) */
     case '\000': /* NUL (IGNORED) */
@@ -1281,7 +1286,7 @@ tcontrolcode(unsigned char ascii)
         return;
     }
     /* only CAN, SUB and \a interrupt a sequence */
-    term.esc &= ~(ESC_STR_END|ESC_STR);
+    term->esc &= ~(ESC_STR_END|ESC_STR);
 }
 
 /*
@@ -1289,81 +1294,81 @@ tcontrolcode(unsigned char ascii)
  * more characters for this sequence, otherwise 0
  */
 static int
-eschandle(unsigned char ascii)
+eschandle(vt_term_st *term, unsigned char ascii)
 {
     switch (ascii) {
     case '[':
-        term.esc |= ESC_CSI;
+        term->esc |= ESC_CSI;
         return 0;
     case '#':
-        term.esc |= ESC_TEST;
+        term->esc |= ESC_TEST;
         return 0;
     case '%':
-        term.esc |= ESC_UTF8;
+        term->esc |= ESC_UTF8;
         return 0;
     case 'P': /* DCS -- Device Control String */
     case '_': /* APC -- Application Program Command */
     case '^': /* PM -- Privacy Message */
     case ']': /* OSC -- Operating System Command */
     case 'k': /* old title set compatibility */
-        tstrsequence(ascii);
+        tstrsequence(term, ascii);
         return 0;
     case 'n': /* LS2 -- Locking shift 2 */
     case 'o': /* LS3 -- Locking shift 3 */
-        term.charset = 2 + (ascii - 'n');
+        term->charset = 2 + (ascii - 'n');
         break;
     case '(': /* GZD4 -- set primary charset G0 */
     case ')': /* G1D4 -- set secondary charset G1 */
     case '*': /* G2D4 -- set tertiary charset G2 */
     case '+': /* G3D4 -- set quaternary charset G3 */
-        term.icharset = ascii - '(';
-        term.esc |= ESC_ALTCHARSET;
+        term->icharset = ascii - '(';
+        term->esc |= ESC_ALTCHARSET;
         return 0;
     case 'D': /* IND -- Linefeed */
-        if (term.c.y == term.bot) {
-            tscrollup(term.top, 1);
+        if (term->c.y == term->bot) {
+            tscrollup(term, term->top, 1);
         } else {
-            tmoveto(term.c.x, term.c.y+1);
+            tmoveto(term, term->c.x, term->c.y+1);
         }
         break;
     case 'E': /* NEL -- Next line */
-        tnewline(1); /* always go to first col */
+        tnewline(term, 1); /* always go to first col */
         break;
     case 'H': /* HTS -- Horizontal tab stop */
-        term.tabs[term.c.x] = 1;
+        term->tabs[term->c.x] = 1;
         break;
     case 'M': /* RI -- Reverse index */
-        if (term.c.y == term.top) {
-            tscrolldown(term.top, 1);
+        if (term->c.y == term->top) {
+            tscrolldown(term, term->top, 1);
         } else {
-            tmoveto(term.c.x, term.c.y-1);
+            tmoveto(term, term->c.x, term->c.y-1);
         }
         break;
     case 'Z': /* DECID -- Identify Terminal */
-        ttywrite(vtiden, strlen(vtiden));
+        vt_tty_write(term, vtiden, strlen(vtiden));
         break;
     case 'c': /* RIS -- Reset to initial state */
-        treset();
-        config.set_mode(0, MODE_HIDE);
+        treset(term);
+        term->config.set_mode(0, MODE_HIDE);
         break;
     case '=': /* DECPAM -- Application keypad */
-        config.set_mode(1, MODE_APPKEYPAD);
+        term->config.set_mode(1, MODE_APPKEYPAD);
         break;
     case '>': /* DECPNM -- Normal keypad */
-        config.set_mode(0, MODE_APPKEYPAD);
+        term->config.set_mode(0, MODE_APPKEYPAD);
         break;
     case '7': /* DECSC -- Save Cursor */
-        tcursor(CURSOR_SAVE);
+        tcursor(term, CURSOR_SAVE);
         break;
     case '8': /* DECRC -- Restore Cursor */
-        tcursor(CURSOR_LOAD);
+        tcursor(term, CURSOR_LOAD);
         break;
     case '\\': /* ST -- String Terminator */
-        if (term.esc & ESC_STR_END)
-            strhandle();
+        if (term->esc & ESC_STR_END)
+            strhandle(term);
         break;
     default:
-        config.debug("erresc: unknown sequence ESC 0x%02X '%c'\n",
+        term->config.debug("erresc: unknown sequence ESC 0x%02X '%c'\n",
             (unsigned char) ascii, isprint(ascii)? ascii:'.');
         break;
     }
@@ -1371,7 +1376,7 @@ eschandle(unsigned char ascii)
 }
 
 static void
-tputc(rune_t u)
+tputc(vt_term_st *term, rune_t u)
 {
     char c[UTF_SIZ];
     int control;
@@ -1394,15 +1399,15 @@ tputc(rune_t u)
      * receives a ESC, a SUB, a ST or any other C1 control
      * character.
      */
-    if (term.esc & ESC_STR) {
+    if (term->esc & ESC_STR) {
         if (u == '\a' || u == 030 || u == 032 || u == 033 ||
            ISCONTROLC1(u)) {
-            term.esc &= ~(ESC_START|ESC_STR);
-            term.esc |= ESC_STR_END;
+            term->esc &= ~(ESC_START|ESC_STR);
+            term->esc |= ESC_STR_END;
             goto check_control_code;
         }
 
-        if (strescseq.len+len >= strescseq.siz) {
+        if (term->strescseq.len+len >= term->strescseq.siz) {
             /*
              * Here is a bug in terminals. If the user never sends
              * some code to stop the str or esc command, then st
@@ -1413,17 +1418,17 @@ tputc(rune_t u)
              * In the case users ever get fixed, here is the code:
              */
             /*
-             * term.esc = 0;
-             * strhandle();
+             * term->esc = 0;
+             * strhandle(term);
              */
-            if (strescseq.siz > (SIZE_MAX - UTF_SIZ) / 2)
+            if (term->strescseq.siz > (SIZE_MAX - UTF_SIZ) / 2)
                 return;
-            strescseq.siz *= 2;
-            strescseq.buf = xrealloc(strescseq.buf, strescseq.siz);
+            term->strescseq.siz *= 2;
+            term->strescseq.buf = xrealloc(term, term->strescseq.buf, term->strescseq.siz);
         }
 
-        memmove(&strescseq.buf[strescseq.len], c, len);
-        strescseq.len += len;
+        memmove(&term->strescseq.buf[term->strescseq.len], c, len);
+        term->strescseq.len += len;
         return;
     }
 
@@ -1437,36 +1442,36 @@ check_control_code:
         /* in UTF-8 mode ignore handling C1 control characters */
         if (ISCONTROLC1(u))
             return;
-        tcontrolcode(u);
+        tcontrolcode(term, u);
         /*
          * control codes are not shown ever
          */
-        if (!term.esc)
-            term.lastc = 0;
+        if (!term->esc)
+            term->lastc = 0;
         return;
-    } else if (term.esc & ESC_START) {
-        if (term.esc & ESC_CSI) {
-            csiescseq.buf[csiescseq.len++] = u;
+    } else if (term->esc & ESC_START) {
+        if (term->esc & ESC_CSI) {
+            term->csiescseq.buf[term->csiescseq.len++] = u;
             if (BETWEEN(u, 0x40, 0x7E)
-                    || csiescseq.len >= \
-                    sizeof(csiescseq.buf)-1) {
-                term.esc = 0;
-                csiparse();
-                csihandle();
+                    || term->csiescseq.len >= \
+                    sizeof(term->csiescseq.buf)-1) {
+                term->esc = 0;
+                csiparse(term);
+                csihandle(term);
             }
             return;
-        } else if (term.esc & ESC_UTF8) {
+        } else if (term->esc & ESC_UTF8) {
             /* ignore */
-        } else if (term.esc & ESC_ALTCHARSET) {
-            tdeftran(u);
-        } else if (term.esc & ESC_TEST) {
-            tdectest(u);
+        } else if (term->esc & ESC_ALTCHARSET) {
+            tdeftran(term, u);
+        } else if (term->esc & ESC_TEST) {
+            tdectest(term, u);
         } else {
-            if (!eschandle(u))
+            if (!eschandle(term, u))
                 return;
             /* sequence already finished */
         }
-        term.esc = 0;
+        term->esc = 0;
         /*
          * All characters which form part of a sequence are not
          * printed
@@ -1474,33 +1479,33 @@ check_control_code:
         return;
     }
 
-    gp = &term.line[term.c.y][term.c.x];
-    if (IS_SET(MODE_WRAP) && (term.c.state & CURSOR_WRAPNEXT)) {
+    gp = &term->line[term->c.y][term->c.x];
+    if (IS_SET(MODE_WRAP) && (term->c.state & CURSOR_WRAPNEXT)) {
         gp->mode |= ATTR_WRAP;
-        tnewline(1);
-        gp = &term.line[term.c.y][term.c.x];
+        tnewline(term, 1);
+        gp = &term->line[term->c.y][term->c.x];
     }
 
-    if (IS_SET(MODE_INSERT) && term.c.x+width < term.col) {
-        memmove(gp+width, gp, (term.col - term.c.x - width) * sizeof(cell_st));
+    if (IS_SET(MODE_INSERT) && term->c.x+width < term->col) {
+        memmove(gp+width, gp, (term->col - term->c.x - width) * sizeof(cell_st));
         gp->mode &= ~ATTR_WIDE;
     }
 
-    if (term.c.x+width > term.col) {
+    if (term->c.x+width > term->col) {
         if (IS_SET(MODE_WRAP))
-            tnewline(1);
+            tnewline(term, 1);
         else
-            tmoveto(term.col - width, term.c.y);
-        gp = &term.line[term.c.y][term.c.x];
+            tmoveto(term, term->col - width, term->c.y);
+        gp = &term->line[term->c.y][term->c.x];
     }
 
-    tsetchar(u, &term.c.attr, term.c.x, term.c.y);
-    term.lastc = u;
+    tsetchar(term, u, &term->c.attr, term->c.x, term->c.y);
+    term->lastc = u;
 
     if (width == 2) {
         gp->mode |= ATTR_WIDE;
-        if (term.c.x+1 < term.col) {
-            if (gp[1].mode == ATTR_WIDE && term.c.x+2 < term.col) {
+        if (term->c.x+1 < term->col) {
+            if (gp[1].mode == ATTR_WIDE && term->c.x+2 < term->col) {
                 gp[2].u = ' ';
                 gp[2].mode &= ~ATTR_WDUMMY;
             }
@@ -1508,15 +1513,15 @@ check_control_code:
             gp[1].mode = ATTR_WDUMMY;
         }
     }
-    if (term.c.x+width < term.col) {
-        tmoveto(term.c.x+width, term.c.y);
+    if (term->c.x+width < term->col) {
+        tmoveto(term, term->c.x+width, term->c.y);
     } else {
-        term.c.state |= CURSOR_WRAPNEXT;
+        term->c.state |= CURSOR_WRAPNEXT;
     }
 }
 
 int
-twrite(const char *buf, int buflen)
+vt_write(vt_term_st *term, const char *buf, int buflen)
 {
     int charsize;
     rune_t u;
@@ -1527,52 +1532,52 @@ twrite(const char *buf, int buflen)
         charsize = utf8decode(buf + n, &u, buflen - n);
         if (charsize == 0)
             break;
-        tputc(u);
+        tputc(term, u);
     }
     return n;
 }
 
 static void
-drawregion(int x1, int y1, int x2, int y2)
+drawregion(vt_term_st *term, int x1, int y1, int x2, int y2)
 {
     int y;
 
     for (y = y1; y < y2; y++) {
-        if (!term.dirty[y])
+        if (!term->dirty[y])
             continue;
 
-        term.dirty[y] = 0;
-        config.draw_line(term.line[y], x1, y, x2);
+        term->dirty[y] = 0;
+        term->config.draw_line(term->line[y], x1, y, x2);
     }
 }
 
 void
-draw(void)
+vt_draw(vt_term_st *term)
 {
-    int cx = term.c.x;
+    int cx = term->c.x;
 
-    if (!config.start_draw())
+    if (!term->config.start_draw())
         return;
 
     /* adjust cursor position */
-    LIMIT(term.ocx, 0, term.col-1);
-    LIMIT(term.ocy, 0, term.row-1);
-    if (term.ocx > 0 && (term.line[term.ocy][term.ocx].mode & ATTR_WDUMMY))
-        term.ocx--;
-    if (cx > 0 && (term.line[term.c.y][cx].mode & ATTR_WDUMMY))
+    LIMIT(term->ocx, 0, term->col-1);
+    LIMIT(term->ocy, 0, term->row-1);
+    if (term->ocx > 0 && (term->line[term->ocy][term->ocx].mode & ATTR_WDUMMY))
+        term->ocx--;
+    if (cx > 0 && (term->line[term->c.y][cx].mode & ATTR_WDUMMY))
         cx--;
 
-    drawregion(0, 0, term.col, term.row);
-    config.draw_cursor(cx, term.c.y, term.line[term.c.y][cx],
-            term.ocx, term.ocy, term.line[term.ocy][term.ocx]);
-    term.ocx = cx;
-    term.ocy = term.c.y;
-    config.finish_draw();
+    drawregion(term, 0, 0, term->col, term->row);
+    term->config.draw_cursor(cx, term->c.y, term->line[term->c.y][cx],
+            term->ocx, term->ocy, term->line[term->ocy][term->ocx]);
+    term->ocx = cx;
+    term->ocy = term->c.y;
+    term->config.finish_draw();
 }
 
 void
-redraw(void)
+vt_redraw(vt_term_st *term)
 {
-    tfulldirt();
-    draw();
+    tfulldirt(term);
+    vt_draw(term);
 }

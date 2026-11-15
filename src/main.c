@@ -148,6 +148,7 @@ int
 main(void)
 {
     vt_config_st vt_config;
+    vt_term_st *vt_term;
     const char *test_input = "\n\n\n\nHello World\n";
 
     vga_init();
@@ -166,9 +167,9 @@ main(void)
     vt_config.set_mode = set_mode;
     vt_config.start_draw = start_draw;
 
-    tnew(&vt_config);
-    twrite(test_input, (int)strlen(test_input));
-    draw();
+    vt_term = vt_init(&vt_config);
+    vt_write(vt_term, test_input, (int)strlen(test_input));
+    vt_draw(vt_term);
 
     return 0;
 }

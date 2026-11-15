@@ -66,12 +66,13 @@ typedef struct {
     int (*start_draw)(void);
 } vt_config_st;
 
-void redraw(void);
-void draw(void);
+typedef struct vt_term_st vt_term_st;
 
-void tnew(const vt_config_st *);
-int twrite(const char *, int);
-void ttywrite(const char *, size_t);
+vt_term_st *vt_init(const vt_config_st *);
+int vt_write(vt_term_st *, const char *, int);
+void vt_tty_write(vt_term_st *, const char *, size_t);
+void vt_draw(vt_term_st *);
+void vt_redraw(vt_term_st *);
 
 int nt_wcwidth(rune_t);
 
