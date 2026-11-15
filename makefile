@@ -1,7 +1,7 @@
 CC = wcc
 CFLAGS = -0 -ms -ox -w4 -zq -bt=dos
 
-OBJS = build\main.obj
+OBJS = build\main.obj build\st.obj build\wcwidth.obj
 
 .c: src
 
@@ -10,7 +10,9 @@ all: neonterm.exe .SYMBOLIC
 .c.obj:
 	$(CC) $(CFLAGS) -fo=$@ -fr=$^*.err $[@
 
-build\main.obj: src\main.c src\common.h
+build\main.obj: src\main.c src\common.h src\st.h
+build\st.obj: src\st.c src\st.h
+build\wcwidth.obj: src\wcwidth.c src\st.h
 
 neonterm.exe: $(OBJS)
 	%create build\neonterm.lnk
