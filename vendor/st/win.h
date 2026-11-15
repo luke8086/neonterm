@@ -19,7 +19,7 @@ enum win_mode {
 void ttywriteraw(const char *, size_t);
 void xbell(void);
 void xdrawcursor(int, int, cell_st, int, int, cell_st);
-void xdrawline(Line, int, int, int);
+void xdrawline(cell_st *, int, int, int);
 void xfinishdraw(void);
 int xsetcursor(int);
 void xsetmode(int, unsigned int);

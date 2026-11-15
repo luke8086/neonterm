@@ -1149,7 +1149,7 @@ xstartdraw(void)
 }
 
 void
-xdrawline(Line line, int x1, int y1, int x2)
+xdrawline(cell_st *line, int x1, int y1, int x2)
 {
     int i, x, ox, numspecs;
     cell_st base, new;

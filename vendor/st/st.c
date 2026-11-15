@@ -78,8 +78,8 @@ typedef struct {
 typedef struct {
     int row;      /* nb row */
     int col;      /* nb col */
-    Line *line;   /* screen */
-    Line *alt;    /* alternate screen */
+    cell_st **line; /* screen */
+    cell_st **alt;  /* alternate screen */
     int *dirty;   /* dirtyness of lines */
     TCursor c;    /* cursor */
     int ocx;      /* old cursor col */
@@ -411,8 +411,8 @@ tnew(int col, int row)
     term.c.attr.bg = defaultbg;
     term.col = col;
     term.row = row;
-    term.line = xmalloc(row * sizeof(Line));
-    term.alt = xmalloc(row * sizeof(Line));
+    term.line = xmalloc(row * sizeof(cell_st *));
+    term.alt = xmalloc(row * sizeof(cell_st *));
     term.dirty = xmalloc(row * sizeof(*term.dirty));
     term.tabs = xmalloc(col * sizeof(*term.tabs));
 
@@ -427,7 +427,7 @@ tnew(int col, int row)
 void
 tswapscreen(void)
 {
-    Line *tmp = term.line;
+    cell_st **tmp = term.line;
 
     term.line = term.alt;
     term.alt = tmp;
@@ -439,7 +439,7 @@ void
 tscrolldown(int orig, int n)
 {
     int i;
-    Line temp;
+    cell_st *temp;
 
     LIMIT(n, 0, term.bot-orig+1);
 
@@ -457,7 +457,7 @@ void
 tscrollup(int orig, int n)
 {
     int i;
-    Line temp;
+    cell_st *temp;
 
     LIMIT(n, 0, term.bot-orig+1);
 

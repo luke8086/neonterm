@@ -51,8 +51,6 @@ typedef struct {
     uint16_t bg;      /* background  */
 } cell_st;
 
-typedef cell_st *Line;
-
 void die(const char *, ...);
 void redraw(void);
 void draw(void);
