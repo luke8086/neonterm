@@ -102,24 +102,24 @@ typedef struct {
 
 /* Internal representation of the screen */
 struct vt_term_st {
-    int row;      /* nb row */
-    int col;      /* nb col */
-    cell_st **line; /* screen */
-    cell_st **alt;  /* alternate screen */
-    int *dirty;   /* dirtyness of lines */
-    cursor_st c;    /* cursor */
-    int ocx;      /* old cursor col */
-    int ocy;      /* old cursor row */
-    int top;      /* top    scroll limit */
-    int bot;      /* bottom scroll limit */
-    int mode;     /* terminal mode flags */
-    int esc;      /* escape state flags */
-    char trantbl[4]; /* charset table translation */
-    int charset;  /* current charset */
-    int icharset; /* selected charset for sequence */
+    int row;                /* nb row */
+    int col;                /* nb col */
+    cell_st **line;         /* screen */
+    cell_st **alt;          /* alternate screen */
+    int *dirty;             /* dirtyness of lines */
+    cursor_st c;            /* cursor */
+    int ocx;                /* old cursor col */
+    int ocy;                /* old cursor row */
+    int top;                /* top scroll limit */
+    int bot;                /* bottom scroll limit */
+    int mode;               /* terminal mode flags */
+    int esc;                /* escape state flags */
+    char trantbl[4];        /* charset table translation */
+    int charset;            /* current charset */
+    int icharset;           /* selected charset for sequence */
     int *tabs;
-    rune_t lastc; /* last printed char outside of sequence, 0 if control */
-    cursor_st saved_c[2]; /* cursors saved by DECSC, main and alt screen */
+    rune_t lastc;           /* last printed char outside of sequence, 0 if control */
+    cursor_st saved_c[2];   /* cursors saved by DECSC, main and alt screen */
     csi_seq_st csi;
     str_seq_st str;
     vt_config_st config;
