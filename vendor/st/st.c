@@ -33,7 +33,7 @@ enum term_mode {
     MODE_WRAP        = 1 << 0,
     MODE_INSERT      = 1 << 1,
     MODE_ALTSCREEN   = 1 << 2,
-    MODE_CRLF        = 1 << 3,
+    MODE_CRLF        = 1 << 3
 };
 
 enum cursor_movement {
@@ -64,7 +64,7 @@ enum escape_state {
     ESC_ALTCHARSET = 8,
     ESC_STR_END    = 16, /* a final string was encountered */
     ESC_TEST       = 32, /* Enter in test mode */
-    ESC_UTF8       = 64,
+    ESC_UTF8       = 64
 };
 
 typedef struct {

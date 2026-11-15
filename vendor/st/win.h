@@ -13,7 +13,7 @@ enum win_mode {
     MODE_KBDLOCK     = 1 << 6,
     MODE_HIDE        = 1 << 7,
     MODE_APPCURSOR   = 1 << 8,
-    MODE_NUMLOCK     = 1 << 9,
+    MODE_NUMLOCK     = 1 << 9
 };
 
 void ttywriteraw(const char *, size_t);
