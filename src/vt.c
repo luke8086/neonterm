@@ -121,7 +121,7 @@ struct vt_term_st {
     rune_t lastc; /* last printed char outside of sequence, 0 if control */
     cursor_st saved_c[2]; /* cursors saved by DECSC, main and alt screen */
     csi_seq_st csi;
-    str_seq_st strescseq;
+    str_seq_st str;
     vt_config_st config;
 };
 
@@ -1136,7 +1136,7 @@ strhandle(vt_term_st *term)
 {
     term->esc &= ~(ESC_STR_END|ESC_STR);
 
-    switch (term->strescseq.type) {
+    switch (term->str.type) {
     case 'k': /* old title set compatibility */
     case 'P': /* DCS -- Device Control String */
     case '_': /* APC -- Application Program Command */
@@ -1154,9 +1154,9 @@ strdump(vt_term_st *term)
     size_t i;
     unsigned int c;
 
-    term->config.debug("ESC%c", term->strescseq.type);
-    for (i = 0; i < term->strescseq.len; i++) {
-        c = term->strescseq.buf[i] & 0xff;
+    term->config.debug("ESC%c", term->str.type);
+    for (i = 0; i < term->str.len; i++) {
+        c = term->str.buf[i] & 0xff;
         if (c == '\0') {
             term->config.debug("\n");
             return;
@@ -1178,10 +1178,10 @@ strdump(vt_term_st *term)
 static void
 strreset(vt_term_st *term)
 {
-    term->strescseq.type = 0;
-    term->strescseq.buf = xrealloc(term, term->strescseq.buf, STR_BUF_SIZ);
-    term->strescseq.siz = STR_BUF_SIZ;
-    term->strescseq.len = 0;
+    term->str.type = 0;
+    term->str.buf = xrealloc(term, term->str.buf, STR_BUF_SIZ);
+    term->str.siz = STR_BUF_SIZ;
+    term->str.len = 0;
 }
 
 static void
@@ -1232,7 +1232,7 @@ static void
 tstrsequence(vt_term_st *term, unsigned char c)
 {
     strreset(term);
-    term->strescseq.type = c;
+    term->str.type = c;
     term->esc |= ESC_STR;
 }
 
@@ -1407,7 +1407,7 @@ tputc(vt_term_st *term, rune_t u)
             goto check_control_code;
         }
 
-        if (term->strescseq.len+len >= term->strescseq.siz) {
+        if (term->str.len+len >= term->str.siz) {
             /*
              * Here is a bug in terminals. If the user never sends
              * some code to stop the str or esc command, then st
@@ -1421,14 +1421,14 @@ tputc(vt_term_st *term, rune_t u)
              * term->esc = 0;
              * strhandle(term);
              */
-            if (term->strescseq.siz > (SIZE_MAX - UTF_SIZ) / 2)
+            if (term->str.siz > (SIZE_MAX - UTF_SIZ) / 2)
                 return;
-            term->strescseq.siz *= 2;
-            term->strescseq.buf = xrealloc(term, term->strescseq.buf, term->strescseq.siz);
+            term->str.siz *= 2;
+            term->str.buf = xrealloc(term, term->str.buf, term->str.siz);
         }
 
-        memmove(&term->strescseq.buf[term->strescseq.len], c, len);
-        term->strescseq.len += len;
+        memmove(&term->str.buf[term->str.len], c, len);
+        term->str.len += len;
         return;
     }
 
