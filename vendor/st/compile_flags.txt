@@ -1,5 +1,0 @@
--xc
--std=c99
--D_XOPEN_SOURCE=600
--I/usr/include/freetype2
--I/usr/include/libpng16
