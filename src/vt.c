@@ -100,7 +100,7 @@ typedef struct {
     int icharset; /* selected charset for sequence */
     int *tabs;
     rune_t lastc; /* last printed char outside of sequence, 0 if control */
-} Term;
+} term_st;
 
 /* CSI Escape sequence structs */
 /* ESC '[' [[ [<priv>] <arg> [;]] <mode> [<mode>]] */
@@ -169,7 +169,7 @@ static char utf8encodebyte(rune_t, size_t);
 static size_t utf8validate(rune_t *, size_t);
 
 /* Globals */
-static Term term;
+static term_st term;
 static CSIEscape csiescseq;
 static STREscape strescseq;
 
