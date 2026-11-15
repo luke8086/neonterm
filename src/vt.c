@@ -219,7 +219,7 @@ xrealloc(void *p, size_t len)
     return p;
 }
 
-size_t
+static size_t
 utf8decode(const char *c, rune_t *u, size_t clen)
 {
     size_t i, j, len, type;
@@ -244,7 +244,7 @@ utf8decode(const char *c, rune_t *u, size_t clen)
     return len;
 }
 
-rune_t
+static rune_t
 utf8decodebyte(char c, size_t *i)
 {
     for (*i = 0; *i < LEN(utfmask); ++(*i))
@@ -254,7 +254,7 @@ utf8decodebyte(char c, size_t *i)
     return 0;
 }
 
-size_t
+static size_t
 utf8encode(rune_t u, char *c)
 {
     size_t len, i;
@@ -272,13 +272,13 @@ utf8encode(rune_t u, char *c)
     return len;
 }
 
-char
+static char
 utf8encodebyte(rune_t u, size_t i)
 {
     return utfbyte[i] | (u & ~utfmask[i]);
 }
 
-size_t
+static size_t
 utf8validate(rune_t *u, size_t i)
 {
     if (!BETWEEN(*u, utfmin[i], utfmax[i]) || BETWEEN(*u, 0xD800, 0xDFFF))
@@ -300,7 +300,7 @@ die(const char *errstr, ...)
     exit(1);
 }
 
-void
+static void
 tdebug(const char *fmt, ...)
 {
     static FILE *f = NULL;
@@ -347,7 +347,7 @@ ttywrite(const char *s, size_t n)
     }
 }
 
-void
+static void
 tsetdirt(int top, int bot)
 {
     int i;
@@ -362,13 +362,13 @@ tsetdirt(int top, int bot)
         term.dirty[i] = 1;
 }
 
-void
+static void
 tfulldirt(void)
 {
     tsetdirt(0, term.row-1);
 }
 
-void
+static void
 tcursor(int mode)
 {
     static cursor_st c[2];
@@ -382,7 +382,7 @@ tcursor(int mode)
     }
 }
 
-void
+static void
 treset(void)
 {
     int i;
@@ -431,7 +431,7 @@ tnew(int col, int row)
     treset();
 }
 
-void
+static void
 tswapscreen(void)
 {
     cell_st **tmp = term.line;
@@ -442,7 +442,7 @@ tswapscreen(void)
     tfulldirt();
 }
 
-void
+static void
 tscrolldown(int orig, int n)
 {
     int i;
@@ -460,7 +460,7 @@ tscrolldown(int orig, int n)
     }
 }
 
-void
+static void
 tscrollup(int orig, int n)
 {
     int i;
@@ -478,7 +478,7 @@ tscrollup(int orig, int n)
     }
 }
 
-void
+static void
 tnewline(int first_col)
 {
     int y = term.c.y;
@@ -491,7 +491,7 @@ tnewline(int first_col)
     tmoveto(first_col ? 0 : term.c.x, y);
 }
 
-void
+static void
 csiparse(void)
 {
     char *p = csiescseq.buf, *np;
@@ -533,13 +533,13 @@ csiparse(void)
 }
 
 /* for absolute user moves, when decom is set */
-void
+static void
 tmoveato(int x, int y)
 {
     tmoveto(x, y + ((term.c.state & CURSOR_ORIGIN) ? term.top: 0));
 }
 
-void
+static void
 tmoveto(int x, int y)
 {
     int miny, maxy;
@@ -556,7 +556,7 @@ tmoveto(int x, int y)
     term.c.y = LIMIT(y, miny, maxy);
 }
 
-void
+static void
 tsetchar(rune_t u, const cell_st *attr, int x, int y)
 {
     static const char *vt100_0[62] = { /* 0x41 - 0x7e */
@@ -594,7 +594,7 @@ tsetchar(rune_t u, const cell_st *attr, int x, int y)
     term.line[y][x].u = u;
 }
 
-void
+static void
 tclearregion(int x1, int y1, int x2, int y2)
 {
     int x, y, temp;
@@ -622,7 +622,7 @@ tclearregion(int x1, int y1, int x2, int y2)
     }
 }
 
-void
+static void
 tdeletechar(int n)
 {
     int dst, src, size;
@@ -639,7 +639,7 @@ tdeletechar(int n)
     tclearregion(term.col-n, term.c.y, term.col-1, term.c.y);
 }
 
-void
+static void
 tinsertblank(int n)
 {
     int dst, src, size;
@@ -656,21 +656,21 @@ tinsertblank(int n)
     tclearregion(src, term.c.y, dst - 1, term.c.y);
 }
 
-void
+static void
 tinsertblankline(int n)
 {
     if (BETWEEN(term.c.y, term.top, term.bot))
         tscrolldown(term.c.y, n);
 }
 
-void
+static void
 tdeleteline(int n)
 {
     if (BETWEEN(term.c.y, term.top, term.bot))
         tscrollup(term.c.y, n);
 }
 
-int
+static int
 tdefcolor(const int *attr, int *npar, int l)
 {
     int idx = -1;
@@ -711,7 +711,7 @@ tdefcolor(const int *attr, int *npar, int l)
     return idx;
 }
 
-void
+static void
 tsetattr(const int *attr, int l)
 {
     int i;
@@ -815,7 +815,7 @@ tsetattr(const int *attr, int l)
     }
 }
 
-void
+static void
 tsetscroll(int t, int b)
 {
     int temp;
@@ -831,7 +831,7 @@ tsetscroll(int t, int b)
     term.bot = b;
 }
 
-void
+static void
 tsetmode(int priv, int set, const int *args, int narg)
 {
     int alt; const int *lim;
@@ -916,7 +916,7 @@ tsetmode(int priv, int set, const int *args, int narg)
     }
 }
 
-void
+static void
 csihandle(void)
 {
     char buf[40];
@@ -1121,7 +1121,7 @@ csihandle(void)
     }
 }
 
-void
+static void
 csidump(void)
 {
     size_t i;
@@ -1145,13 +1145,13 @@ csidump(void)
     tdebug("\n");
 }
 
-void
+static void
 csireset(void)
 {
     memset(&csiescseq, 0, sizeof(csiescseq));
 }
 
-void
+static void
 strhandle(void)
 {
     term.esc &= ~(ESC_STR_END|ESC_STR);
@@ -1168,7 +1168,7 @@ strhandle(void)
     strdump();
 }
 
-void
+static void
 strdump(void)
 {
     size_t i;
@@ -1195,7 +1195,7 @@ strdump(void)
     tdebug("ESC\\\n");
 }
 
-void
+static void
 strreset(void)
 {
     strescseq.type = 0;
@@ -1204,7 +1204,7 @@ strreset(void)
     strescseq.len = 0;
 }
 
-void
+static void
 tputtab(int n)
 {
     int x = term.c.x;
@@ -1221,7 +1221,7 @@ tputtab(int n)
     term.c.x = LIMIT(x, 0, term.col-1);
 }
 
-void
+static void
 tdeftran(char ascii)
 {
     static char cs[] = "0B";
@@ -1235,7 +1235,7 @@ tdeftran(char ascii)
     }
 }
 
-void
+static void
 tdectest(char c)
 {
     int x, y;
@@ -1248,7 +1248,7 @@ tdectest(char c)
     }
 }
 
-void
+static void
 tstrsequence(unsigned char c)
 {
     strreset();
@@ -1256,7 +1256,7 @@ tstrsequence(unsigned char c)
     term.esc |= ESC_STR;
 }
 
-void
+static void
 tcontrolcode(unsigned char ascii)
 {
     switch (ascii) {
@@ -1313,7 +1313,7 @@ tcontrolcode(unsigned char ascii)
  * returns 1 when the sequence is finished and it hasn't to read
  * more characters for this sequence, otherwise 0
  */
-int
+static int
 eschandle(unsigned char ascii)
 {
     switch (ascii) {
@@ -1395,7 +1395,7 @@ eschandle(unsigned char ascii)
     return 1;
 }
 
-void
+static void
 tputc(rune_t u)
 {
     char c[UTF_SIZ];
@@ -1557,7 +1557,7 @@ twrite(const char *buf, int buflen)
     return n;
 }
 
-void
+static void
 drawregion(int x1, int y1, int x2, int y2)
 {
     int y;
