@@ -26,7 +26,6 @@ enum glyph_attribute {
 
 typedef unsigned char uchar;
 typedef unsigned int uint;
-typedef unsigned long ulong;
 typedef unsigned short ushort;
 
 typedef uint_least32_t rune_t;
