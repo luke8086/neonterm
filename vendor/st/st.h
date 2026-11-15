@@ -62,6 +62,7 @@ void tnew(int, int);
 int twrite(const char *, int);
 void ttywrite(const char *, size_t);
 
+int nt_wcwidth(Rune);
 
 void *xmalloc(size_t);
 void *xrealloc(void *, size_t);

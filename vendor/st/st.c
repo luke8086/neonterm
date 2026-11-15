@@ -12,7 +12,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <wchar.h>
 
 #include "st.h"
 #include "win.h"
@@ -1403,8 +1402,8 @@ tputc(Rune u)
         width = len = 1;
     } else {
         len = utf8encode(u, c);
-        if (!control && (width = wcwidth(u)) == -1)
-            width = 1;
+        if (!control)
+            width = nt_wcwidth(u);
     }
 
     /*

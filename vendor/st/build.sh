@@ -7,7 +7,7 @@ gcc \
     `pkg-config --cflags fontconfig` \
     `pkg-config --cflags freetype2` \
     -D_XOPEN_SOURCE=600 \
-    st.c x.c \
+    st.c x.c wcwidth.c \
     -L/usr/X11R6/lib -lm -lrt -lX11 -lutil -lXft \
     `pkg-config --libs fontconfig` \
     `pkg-config --libs freetype2` \
