@@ -525,7 +525,7 @@ static const uint32_t ranges_2[][2] = {
 };
 
 static int
-in_range(const uint32_t (*ranges)[2], int n, Rune c)
+in_range(const uint32_t (*ranges)[2], int n, rune_t c)
 {
     int i;
 
@@ -540,7 +540,7 @@ in_range(const uint32_t (*ranges)[2], int n, Rune c)
 }
 
 int
-nt_wcwidth(Rune u)
+nt_wcwidth(rune_t u)
 {
     if (in_range(ranges_0, COUNT_OF(ranges_0), u)) {
         return 0;

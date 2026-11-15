@@ -42,11 +42,11 @@ typedef unsigned int uint;
 typedef unsigned long ulong;
 typedef unsigned short ushort;
 
-typedef uint_least32_t Rune;
+typedef uint_least32_t rune_t;
 
 #define Glyph Glyph_
 typedef struct {
-    Rune u;           /* character code */
+    rune_t u;         /* character code */
     ushort mode;      /* attribute flags */
     uint16_t fg;      /* foreground  */
     uint16_t bg;      /* background  */
@@ -62,7 +62,7 @@ void tnew(int, int);
 int twrite(const char *, int);
 void ttywrite(const char *, size_t);
 
-int nt_wcwidth(Rune);
+int nt_wcwidth(rune_t);
 
 void *xmalloc(size_t);
 void *xrealloc(void *, size_t);

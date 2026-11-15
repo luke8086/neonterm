@@ -92,7 +92,7 @@ typedef struct {
     int charset;  /* current charset */
     int icharset; /* selected charset for sequence */
     int *tabs;
-    Rune lastc;   /* last printed char outside of sequence, 0 if control */
+    rune_t lastc; /* last printed char outside of sequence, 0 if control */
 } Term;
 
 /* CSI Escape sequence structs */
@@ -136,12 +136,12 @@ static void tmoveto(int, int);
 static void tmoveato(int, int);
 static void tnewline(int);
 static void tputtab(int);
-static void tputc(Rune);
+static void tputc(rune_t);
 static void treset(void);
 static void tscrollup(int, int);
 static void tscrolldown(int, int);
 static void tsetattr(const int *, int);
-static void tsetchar(Rune, const Glyph *, int, int);
+static void tsetchar(rune_t, const Glyph *, int, int);
 static void tsetdirt(int, int);
 static void tsetscroll(int, int);
 static void tswapscreen(void);
@@ -155,11 +155,11 @@ static void tstrsequence(uchar);
 
 static void drawregion(int, int, int, int);
 
-static size_t utf8decode(const char *, Rune *, size_t);
-static Rune utf8decodebyte(char, size_t *);
-static size_t utf8encode(Rune, char *);
-static char utf8encodebyte(Rune, size_t);
-static size_t utf8validate(Rune *, size_t);
+static size_t utf8decode(const char *, rune_t *, size_t);
+static rune_t utf8decodebyte(char, size_t *);
+static size_t utf8encode(rune_t, char *);
+static char utf8encodebyte(rune_t, size_t);
+static size_t utf8validate(rune_t *, size_t);
 
 /* Globals */
 static Term term;
@@ -189,8 +189,8 @@ static unsigned int defaultbg = 259;
 
 static const uchar utfbyte[UTF_SIZ + 1] = {0x80,    0, 0xC0, 0xE0, 0xF0};
 static const uchar utfmask[UTF_SIZ + 1] = {0xC0, 0x80, 0xE0, 0xF0, 0xF8};
-static const Rune utfmin[UTF_SIZ + 1] = {       0,    0,  0x80,  0x800,  0x10000};
-static const Rune utfmax[UTF_SIZ + 1] = {0x10FFFF, 0x7F, 0x7FF, 0xFFFF, 0x10FFFF};
+static const rune_t utfmin[UTF_SIZ + 1] = {       0,    0,  0x80,  0x800,  0x10000};
+static const rune_t utfmax[UTF_SIZ + 1] = {0x10FFFF, 0x7F, 0x7FF, 0xFFFF, 0x10FFFF};
 
 void *
 xmalloc(size_t len)
@@ -213,10 +213,10 @@ xrealloc(void *p, size_t len)
 }
 
 size_t
-utf8decode(const char *c, Rune *u, size_t clen)
+utf8decode(const char *c, rune_t *u, size_t clen)
 {
     size_t i, j, len, type;
-    Rune udecoded;
+    rune_t udecoded;
 
     *u = UTF_INVALID;
     if (!clen)
@@ -237,7 +237,7 @@ utf8decode(const char *c, Rune *u, size_t clen)
     return len;
 }
 
-Rune
+rune_t
 utf8decodebyte(char c, size_t *i)
 {
     for (*i = 0; *i < LEN(utfmask); ++(*i))
@@ -248,7 +248,7 @@ utf8decodebyte(char c, size_t *i)
 }
 
 size_t
-utf8encode(Rune u, char *c)
+utf8encode(rune_t u, char *c)
 {
     size_t len, i;
 
@@ -266,13 +266,13 @@ utf8encode(Rune u, char *c)
 }
 
 char
-utf8encodebyte(Rune u, size_t i)
+utf8encodebyte(rune_t u, size_t i)
 {
     return utfbyte[i] | (u & ~utfmask[i]);
 }
 
 size_t
-utf8validate(Rune *u, size_t i)
+utf8validate(rune_t *u, size_t i)
 {
     if (!BETWEEN(*u, utfmin[i], utfmax[i]) || BETWEEN(*u, 0xD800, 0xDFFF))
         *u = UTF_INVALID;
@@ -550,7 +550,7 @@ tmoveto(int x, int y)
 }
 
 void
-tsetchar(Rune u, const Glyph *attr, int x, int y)
+tsetchar(rune_t u, const Glyph *attr, int x, int y)
 {
     static const char *vt100_0[62] = { /* 0x41 - 0x7e */
         "↑", "↓", "→", "←", "█", "▚", "☃", /* A - G */
@@ -1389,7 +1389,7 @@ eschandle(uchar ascii)
 }
 
 void
-tputc(Rune u)
+tputc(rune_t u)
 {
     char c[UTF_SIZ];
     int control;
@@ -1537,7 +1537,7 @@ int
 twrite(const char *buf, int buflen)
 {
     int charsize;
-    Rune u;
+    rune_t u;
     int n;
 
     for (n = 0; n < buflen; n += charsize) {

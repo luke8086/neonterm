@@ -537,7 +537,7 @@ enum {
 typedef struct {
     XftFont *font;
     int flags;
-    Rune unicodep;
+    rune_t unicodep;
 } Fontcache;
 
 /* Fontcache is an array now. A new font will be appended to the array. */
@@ -831,7 +831,7 @@ xmakeglyphfontspecs(XftGlyphFontSpec *specs, const Glyph *glyphs, int len, int x
     Font *font = &dc.font;
     int frcflags = FRC_NORMAL;
     float runewidth = win.cw;
-    Rune rune;
+    rune_t rune;
     FT_UInt glyphidx;
     FcResult fcres;
     FcPattern *fcpattern, *fontpattern;
