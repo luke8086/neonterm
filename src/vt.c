@@ -111,7 +111,7 @@ typedef struct {
     int arg[ESC_ARG_SIZ];
     int narg;              /* nb of args */
     char mode[2];
-} CSIEscape;
+} csi_seq_st;
 
 /* STR Escape sequence structs */
 /* ESC type [[ [<priv>] <arg> [;]] <mode>] ESC '\' */
@@ -170,7 +170,7 @@ static size_t utf8validate(rune_t *, size_t);
 
 /* Globals */
 static term_st term;
-static CSIEscape csiescseq;
+static csi_seq_st csiescseq;
 static STREscape strescseq;
 
 /* identification sequence returned in DA and DECID */
