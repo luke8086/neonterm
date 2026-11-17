@@ -1,12 +1,11 @@
 /*
  * Copyright (c) 2026 luke8086
  * Copyright (c) the st authors
- * SPDX-License-Identifier: GPL-3.0-only AND MIT
+ * Distributed under the terms of MIT License
  *
  * File: vt.c - Terminal emulation
  *
- * Derived from st (https://st.suckless.org), see LICENSE.MIT.
- * NeonTerm modifications are licensed under GPL-3.0, see LICENSE.
+ * Derived from st (https://st.suckless.org), see LICENSE.
  */
 
 #include <ctype.h>

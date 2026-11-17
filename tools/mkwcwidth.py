@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 #
 # Copyright (c) 2026 luke8086
-# SPDX-License-Identifier: GPL-3.0-only
+# Distributed under the terms of MIT License
 #
 # File: mkwcwidth.py - Generate range tables for custom wcwidth
 #
