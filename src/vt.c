@@ -557,15 +557,15 @@ tsetchar(vt_term_st *term, vt_rune_t u, const vt_cell_st *attr, int x, int y)
        BETWEEN(u, 0x41, 0x7e) && vt100_0[u - 0x41])
         utf8decode(vt100_0[u - 0x41], &u, UTF_SIZ);
 
-    if (term->line[y][x].mode & ATTR_WIDE) {
+    if (term->line[y][x].mode & VT_ATTR_WIDE) {
         if (x+1 < term->col) {
             term->line[y][x+1].u = ' ';
-            term->line[y][x+1].mode &= ~ATTR_WDUMMY;
+            term->line[y][x+1].mode &= ~VT_ATTR_WDUMMY;
         }
-    } else if (term->line[y][x].mode & ATTR_WDUMMY) {
+    } else if (term->line[y][x].mode & VT_ATTR_WDUMMY) {
         if (x > 0) {
             term->line[y][x-1].u = ' ';
-            term->line[y][x-1].mode &= ~ATTR_WIDE;
+            term->line[y][x-1].mode &= ~VT_ATTR_WIDE;
         }
     }
 
@@ -701,59 +701,59 @@ tsetattr(vt_term_st *term, const int *attr, int l)
         switch (attr[i]) {
         case 0:
             term->c.attr.mode &= ~(
-                ATTR_BOLD       |
-                ATTR_FAINT      |
-                ATTR_ITALIC     |
-                ATTR_UNDERLINE  |
-                ATTR_REVERSE    |
-                ATTR_INVISIBLE  |
-                ATTR_STRUCK     );
+                VT_ATTR_BOLD       |
+                VT_ATTR_FAINT      |
+                VT_ATTR_ITALIC     |
+                VT_ATTR_UNDERLINE  |
+                VT_ATTR_REVERSE    |
+                VT_ATTR_INVISIBLE  |
+                VT_ATTR_STRUCK     );
             term->c.attr.fg = defaultfg;
             term->c.attr.bg = defaultbg;
             break;
         case 1:
-            term->c.attr.mode |= ATTR_BOLD;
+            term->c.attr.mode |= VT_ATTR_BOLD;
             break;
         case 2:
-            term->c.attr.mode |= ATTR_FAINT;
+            term->c.attr.mode |= VT_ATTR_FAINT;
             break;
         case 3:
-            term->c.attr.mode |= ATTR_ITALIC;
+            term->c.attr.mode |= VT_ATTR_ITALIC;
             break;
         case 4:
-            term->c.attr.mode |= ATTR_UNDERLINE;
+            term->c.attr.mode |= VT_ATTR_UNDERLINE;
             break;
         case 5: /* slow blink, unsupported */
         case 6: /* rapid blink, unsupported */
             break;
         case 7:
-            term->c.attr.mode |= ATTR_REVERSE;
+            term->c.attr.mode |= VT_ATTR_REVERSE;
             break;
         case 8:
-            term->c.attr.mode |= ATTR_INVISIBLE;
+            term->c.attr.mode |= VT_ATTR_INVISIBLE;
             break;
         case 9:
-            term->c.attr.mode |= ATTR_STRUCK;
+            term->c.attr.mode |= VT_ATTR_STRUCK;
             break;
         case 22:
-            term->c.attr.mode &= ~(ATTR_BOLD | ATTR_FAINT);
+            term->c.attr.mode &= ~(VT_ATTR_BOLD | VT_ATTR_FAINT);
             break;
         case 23:
-            term->c.attr.mode &= ~ATTR_ITALIC;
+            term->c.attr.mode &= ~VT_ATTR_ITALIC;
             break;
         case 24:
-            term->c.attr.mode &= ~ATTR_UNDERLINE;
+            term->c.attr.mode &= ~VT_ATTR_UNDERLINE;
             break;
         case 25: /* blink off, unsupported */
             break;
         case 27:
-            term->c.attr.mode &= ~ATTR_REVERSE;
+            term->c.attr.mode &= ~VT_ATTR_REVERSE;
             break;
         case 28:
-            term->c.attr.mode &= ~ATTR_INVISIBLE;
+            term->c.attr.mode &= ~VT_ATTR_INVISIBLE;
             break;
         case 29:
-            term->c.attr.mode &= ~ATTR_STRUCK;
+            term->c.attr.mode &= ~VT_ATTR_STRUCK;
             break;
         case 38:
             if ((idx = tdefcolor(term, attr, &i, l)) >= 0)
@@ -1480,14 +1480,14 @@ check_control_code:
 
     gp = &term->line[term->c.y][term->c.x];
     if (IS_SET(MODE_WRAP) && (term->c.state & CURSOR_WRAPNEXT)) {
-        gp->mode |= ATTR_WRAP;
+        gp->mode |= VT_ATTR_WRAP;
         tnewline(term, 1);
         gp = &term->line[term->c.y][term->c.x];
     }
 
     if (IS_SET(MODE_INSERT) && term->c.x+width < term->col) {
         memmove(gp+width, gp, (term->col - term->c.x - width) * sizeof(vt_cell_st));
-        gp->mode &= ~ATTR_WIDE;
+        gp->mode &= ~VT_ATTR_WIDE;
     }
 
     if (term->c.x+width > term->col) {
@@ -1502,14 +1502,14 @@ check_control_code:
     term->lastc = u;
 
     if (width == 2) {
-        gp->mode |= ATTR_WIDE;
+        gp->mode |= VT_ATTR_WIDE;
         if (term->c.x+1 < term->col) {
-            if (gp[1].mode == ATTR_WIDE && term->c.x+2 < term->col) {
+            if (gp[1].mode == VT_ATTR_WIDE && term->c.x+2 < term->col) {
                 gp[2].u = ' ';
-                gp[2].mode &= ~ATTR_WDUMMY;
+                gp[2].mode &= ~VT_ATTR_WDUMMY;
             }
             gp[1].u = '\0';
-            gp[1].mode = ATTR_WDUMMY;
+            gp[1].mode = VT_ATTR_WDUMMY;
         }
     }
     if (term->c.x+width < term->col) {
@@ -1561,9 +1561,9 @@ vt_draw(vt_term_st *term)
     /* adjust cursor position */
     LIMIT(term->ocx, 0, term->col-1);
     LIMIT(term->ocy, 0, term->row-1);
-    if (term->ocx > 0 && (term->line[term->ocy][term->ocx].mode & ATTR_WDUMMY))
+    if (term->ocx > 0 && (term->line[term->ocy][term->ocx].mode & VT_ATTR_WDUMMY))
         term->ocx--;
-    if (cx > 0 && (term->line[term->c.y][cx].mode & ATTR_WDUMMY))
+    if (cx > 0 && (term->line[term->c.y][cx].mode & VT_ATTR_WDUMMY))
         cx--;
 
     drawregion(term, 0, 0, term->col, term->row);
