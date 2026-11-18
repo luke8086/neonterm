@@ -30,13 +30,13 @@ enum glyph_attribute {
 };
 
 enum win_mode {
-    MODE_VISIBLE     = 1 << 0,
-    MODE_APPKEYPAD   = 1 << 2,
-    MODE_REVERSE     = 1 << 5,
-    MODE_KBDLOCK     = 1 << 6,
-    MODE_HIDE        = 1 << 7,
-    MODE_APPCURSOR   = 1 << 8,
-    MODE_NUMLOCK     = 1 << 9
+    VT_MODE_VISIBLE     = 1 << 0,
+    VT_MODE_APPKEYPAD   = 1 << 2,
+    VT_MODE_REVERSE     = 1 << 5,
+    VT_MODE_KBDLOCK     = 1 << 6,
+    VT_MODE_HIDE        = 1 << 7,
+    VT_MODE_APPCURSOR   = 1 << 8,
+    VT_MODE_NUMLOCK     = 1 << 9
 };
 
 typedef uint_least32_t vt_rune_t;

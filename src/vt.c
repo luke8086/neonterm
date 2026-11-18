@@ -35,10 +35,10 @@
 #define ISCONTROL(c)            (ISCONTROLC0(c) || ISCONTROLC1(c))
 
 enum term_mode {
-    MODE_WRAP        = 1 << 0,
-    MODE_INSERT      = 1 << 1,
-    MODE_ALTSCREEN   = 1 << 2,
-    MODE_CRLF        = 1 << 3
+    VT_MODE_WRAP        = 1 << 0,
+    VT_MODE_INSERT      = 1 << 1,
+    VT_MODE_ALTSCREEN   = 1 << 2,
+    VT_MODE_CRLF        = 1 << 3
 };
 
 enum cursor_movement {
@@ -296,7 +296,7 @@ vt_tty_write(vt_term_st *term, const char *s, size_t n)
 {
     const char *next;
 
-    if (!IS_SET(MODE_CRLF)) {
+    if (!IS_SET(VT_MODE_CRLF)) {
         term->config.tty_write_raw(s, n);
         return;
     }
@@ -340,7 +340,7 @@ tfulldirt(vt_term_st *term)
 static void
 tcursor(vt_term_st *term, int mode)
 {
-    int alt = IS_SET(MODE_ALTSCREEN);
+    int alt = IS_SET(VT_MODE_ALTSCREEN);
 
     if (mode == CURSOR_SAVE) {
         term->saved_c[alt] = term->c;
@@ -364,7 +364,7 @@ treset(vt_term_st *term)
         term->tabs[i] = 1;
     term->top = 0;
     term->bot = term->row - 1;
-    term->mode = MODE_WRAP;
+    term->mode = VT_MODE_WRAP;
     memset(term->trantbl, CS_USA, sizeof(term->trantbl));
     term->charset = 0;
 
@@ -418,7 +418,7 @@ tswapscreen(vt_term_st *term)
 
     term->line = term->alt;
     term->alt = tmp;
-    term->mode ^= MODE_ALTSCREEN;
+    term->mode ^= VT_MODE_ALTSCREEN;
     tfulldirt(term);
 }
 
@@ -820,17 +820,17 @@ tsetmode(vt_term_st *term, int priv, int set, const int *args, int narg)
         if (priv) {
             switch (*args) {
             case 1: /* DECCKM -- Cursor key */
-                term->config.set_mode(set, MODE_APPCURSOR);
+                term->config.set_mode(set, VT_MODE_APPCURSOR);
                 break;
             case 5: /* DECSCNM -- Reverse video */
-                term->config.set_mode(set, MODE_REVERSE);
+                term->config.set_mode(set, VT_MODE_REVERSE);
                 break;
             case 6: /* DECOM -- Origin */
                 MODBIT(term->c.state, set, CURSOR_ORIGIN);
                 tmoveato(term, 0, 0);
                 break;
             case 7: /* DECAWM -- Auto wrap */
-                MODBIT(term->mode, set, MODE_WRAP);
+                MODBIT(term->mode, set, VT_MODE_WRAP);
                 break;
             case 0:  /* Error (IGNORED) */
             case 2:  /* DECANM -- ANSI/VT52 (IGNORED) */
@@ -843,7 +843,7 @@ tsetmode(vt_term_st *term, int priv, int set, const int *args, int narg)
             case 12: /* att610 -- Start blinking cursor (IGNORED) */
                 break;
             case 25: /* DECTCEM -- Text Cursor Enable Mode */
-                term->config.set_mode(!set, MODE_HIDE);
+                term->config.set_mode(!set, VT_MODE_HIDE);
                 break;
             case 1034: /* 1034: enable 8-bit mode for keyboard input (IGNORED) */
                 break;
@@ -852,7 +852,7 @@ tsetmode(vt_term_st *term, int priv, int set, const int *args, int narg)
                 /* FALLTHROUGH */
             case 47: /* swap screen buffer */
             case 1047: /* swap screen buffer */
-                alt = IS_SET(MODE_ALTSCREEN);
+                alt = IS_SET(VT_MODE_ALTSCREEN);
                 if (alt) {
                     tclearregion(term, 0, 0, term->col-1,
                             term->row-1);
@@ -876,15 +876,15 @@ tsetmode(vt_term_st *term, int priv, int set, const int *args, int narg)
             case 0:  /* Error (IGNORED) */
                 break;
             case 2:
-                term->config.set_mode(set, MODE_KBDLOCK);
+                term->config.set_mode(set, VT_MODE_KBDLOCK);
                 break;
             case 4:  /* IRM -- Insertion-replacement */
-                MODBIT(term->mode, set, MODE_INSERT);
+                MODBIT(term->mode, set, VT_MODE_INSERT);
                 break;
             case 12: /* SRM -- Send/Receive (IGNORED) */
                 break;
             case 20: /* LNM -- Linefeed/new line */
-                MODBIT(term->mode, set, MODE_CRLF);
+                MODBIT(term->mode, set, VT_MODE_CRLF);
                 break;
             default:
                 term->config.debug(
@@ -1252,7 +1252,7 @@ tcontrolcode(vt_term_st *term, unsigned char ascii)
     case '\v':   /* VT */
     case '\n':   /* LF */
         /* go to first col if the mode is set */
-        tnewline(term, IS_SET(MODE_CRLF));
+        tnewline(term, IS_SET(VT_MODE_CRLF));
         return;
     case '\a':   /* BEL */
         if (term->esc & ESC_STR_END) {
@@ -1348,13 +1348,13 @@ eschandle(vt_term_st *term, unsigned char ascii)
         break;
     case 'c': /* RIS -- Reset to initial state */
         treset(term);
-        term->config.set_mode(0, MODE_HIDE);
+        term->config.set_mode(0, VT_MODE_HIDE);
         break;
     case '=': /* DECPAM -- Application keypad */
-        term->config.set_mode(1, MODE_APPKEYPAD);
+        term->config.set_mode(1, VT_MODE_APPKEYPAD);
         break;
     case '>': /* DECPNM -- Normal keypad */
-        term->config.set_mode(0, MODE_APPKEYPAD);
+        term->config.set_mode(0, VT_MODE_APPKEYPAD);
         break;
     case '7': /* DECSC -- Save Cursor */
         tcursor(term, CURSOR_SAVE);
@@ -1479,19 +1479,19 @@ check_control_code:
     }
 
     gp = &term->line[term->c.y][term->c.x];
-    if (IS_SET(MODE_WRAP) && (term->c.state & CURSOR_WRAPNEXT)) {
+    if (IS_SET(VT_MODE_WRAP) && (term->c.state & CURSOR_WRAPNEXT)) {
         gp->mode |= VT_ATTR_WRAP;
         tnewline(term, 1);
         gp = &term->line[term->c.y][term->c.x];
     }
 
-    if (IS_SET(MODE_INSERT) && term->c.x+width < term->col) {
+    if (IS_SET(VT_MODE_INSERT) && term->c.x+width < term->col) {
         memmove(gp+width, gp, (term->col - term->c.x - width) * sizeof(vt_cell_st));
         gp->mode &= ~VT_ATTR_WIDE;
     }
 
     if (term->c.x+width > term->col) {
-        if (IS_SET(MODE_WRAP))
+        if (IS_SET(VT_MODE_WRAP))
             tnewline(term, 1);
         else
             tmoveto(term, term->col - width, term->c.y);
