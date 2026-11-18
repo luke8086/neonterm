@@ -39,10 +39,10 @@ enum win_mode {
     MODE_NUMLOCK     = 1 << 9
 };
 
-typedef uint_least32_t rune_t;
+typedef uint_least32_t vt_rune_t;
 
 typedef struct {
-    rune_t u;         /* character code */
+    vt_rune_t u;      /* character code */
     uint16_t mode;    /* attribute flags */
     uint16_t fg;      /* foreground  */
     uint16_t bg;      /* background  */
@@ -73,6 +73,6 @@ void vt_tty_write(vt_term_st *, const char *, size_t);
 void vt_draw(vt_term_st *);
 void vt_redraw(vt_term_st *);
 
-int nt_wcwidth(rune_t);
+int nt_wcwidth(vt_rune_t);
 
 #endif /* _COMMON_H_ */

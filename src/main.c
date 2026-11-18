@@ -111,7 +111,7 @@ draw_line(vt_cell_st *line, int x1, int y, int x2)
     int x;
 
     for (x = x1; x < x2; ++x) {
-        rune_t u = line[x].u;
+        vt_rune_t u = line[x].u;
         uint8_t c = (u == 0) ? ' ' : (u < 0x80) ? (uint8_t)u : '?';
 
         *dst++ = VGA_ATTR_DEFAULT | c;

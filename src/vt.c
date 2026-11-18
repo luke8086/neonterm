@@ -117,7 +117,7 @@ struct vt_term_st {
     int charset;            /* current charset */
     int icharset;           /* selected charset for sequence */
     int *tabs;
-    rune_t lastc;           /* last printed char outside of sequence, 0 if control */
+    vt_rune_t lastc;        /* last printed char outside of sequence, 0 if control */
     cursor_st saved_c[2];   /* cursors saved by DECSC, main and alt screen */
     csi_seq_st csi;
     str_seq_st str;
@@ -146,12 +146,12 @@ static void tmoveto(vt_term_st *, int, int);
 static void tmoveato(vt_term_st *, int, int);
 static void tnewline(vt_term_st *, int);
 static void tputtab(vt_term_st *, int);
-static void tputc(vt_term_st *, rune_t);
+static void tputc(vt_term_st *, vt_rune_t);
 static void treset(vt_term_st *);
 static void tscrollup(vt_term_st *, int, int);
 static void tscrolldown(vt_term_st *, int, int);
 static void tsetattr(vt_term_st *, const int *, int);
-static void tsetchar(vt_term_st *, rune_t, const vt_cell_st *, int, int);
+static void tsetchar(vt_term_st *, vt_rune_t, const vt_cell_st *, int, int);
 static void tsetdirt(vt_term_st *, int, int);
 static void tsetscroll(vt_term_st *, int, int);
 static void tswapscreen(vt_term_st *);
@@ -165,11 +165,11 @@ static void tstrsequence(vt_term_st *, unsigned char);
 
 static void drawregion(vt_term_st *, int, int, int, int);
 
-static size_t utf8decode(const char *, rune_t *, size_t);
-static rune_t utf8decodebyte(char, size_t *);
-static size_t utf8encode(rune_t, char *);
-static char utf8encodebyte(rune_t, size_t);
-static size_t utf8validate(rune_t *, size_t);
+static size_t utf8decode(const char *, vt_rune_t *, size_t);
+static vt_rune_t utf8decodebyte(char, size_t *);
+static size_t utf8encode(vt_rune_t, char *);
+static char utf8encodebyte(vt_rune_t, size_t);
+static size_t utf8validate(vt_rune_t *, size_t);
 
 /* identification sequence returned in DA and DECID */
 static char *vtiden = "\033[?6c";
@@ -194,8 +194,8 @@ static unsigned int defaultbg = 259;
 
 static const uint8_t utfbyte[UTF_SIZ + 1] = {0x80,    0, 0xC0, 0xE0, 0xF0};
 static const uint8_t utfmask[UTF_SIZ + 1] = {0xC0, 0x80, 0xE0, 0xF0, 0xF8};
-static const rune_t utfmin[UTF_SIZ + 1] = {       0,    0,  0x80,  0x800,  0x10000};
-static const rune_t utfmax[UTF_SIZ + 1] = {0x10FFFF, 0x7F, 0x7FF, 0xFFFF, 0x10FFFF};
+static const vt_rune_t utfmin[UTF_SIZ + 1] = {       0,    0,  0x80,  0x800,  0x10000};
+static const vt_rune_t utfmax[UTF_SIZ + 1] = {0x10FFFF, 0x7F, 0x7FF, 0xFFFF, 0x10FFFF};
 
 static void *
 xmalloc(vt_term_st *term, size_t len)
@@ -222,10 +222,10 @@ xrealloc(vt_term_st *term, void *p, size_t len)
 }
 
 static size_t
-utf8decode(const char *c, rune_t *u, size_t clen)
+utf8decode(const char *c, vt_rune_t *u, size_t clen)
 {
     size_t i, j, len, type;
-    rune_t udecoded;
+    vt_rune_t udecoded;
 
     *u = UTF_INVALID;
     if (!clen)
@@ -246,7 +246,7 @@ utf8decode(const char *c, rune_t *u, size_t clen)
     return len;
 }
 
-static rune_t
+static vt_rune_t
 utf8decodebyte(char c, size_t *i)
 {
     for (*i = 0; *i < LEN(utfmask); ++(*i))
@@ -257,7 +257,7 @@ utf8decodebyte(char c, size_t *i)
 }
 
 static size_t
-utf8encode(rune_t u, char *c)
+utf8encode(vt_rune_t u, char *c)
 {
     size_t len, i;
 
@@ -275,13 +275,13 @@ utf8encode(rune_t u, char *c)
 }
 
 static char
-utf8encodebyte(rune_t u, size_t i)
+utf8encodebyte(vt_rune_t u, size_t i)
 {
     return utfbyte[i] | (u & ~utfmask[i]);
 }
 
 static size_t
-utf8validate(rune_t *u, size_t i)
+utf8validate(vt_rune_t *u, size_t i)
 {
     if (!BETWEEN(*u, utfmin[i], utfmax[i]) || BETWEEN(*u, 0xD800, 0xDFFF))
         *u = UTF_INVALID;
@@ -537,7 +537,7 @@ tmoveto(vt_term_st *term, int x, int y)
 }
 
 static void
-tsetchar(vt_term_st *term, rune_t u, const vt_cell_st *attr, int x, int y)
+tsetchar(vt_term_st *term, vt_rune_t u, const vt_cell_st *attr, int x, int y)
 {
     static const char *vt100_0[62] = { /* 0x41 - 0x7e */
         "↑", "↓", "→", "←", "█", "▚", "☃", /* A - G */
@@ -1375,7 +1375,7 @@ eschandle(vt_term_st *term, unsigned char ascii)
 }
 
 static void
-tputc(vt_term_st *term, rune_t u)
+tputc(vt_term_st *term, vt_rune_t u)
 {
     char c[UTF_SIZ];
     int control;
@@ -1523,7 +1523,7 @@ int
 vt_write(vt_term_st *term, const char *buf, int buflen)
 {
     int charsize;
-    rune_t u;
+    vt_rune_t u;
     int n;
 
     for (n = 0; n < buflen; n += charsize) {
