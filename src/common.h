@@ -14,7 +14,7 @@
 #include <stdint.h>
 #include <sys/types.h>
 
-enum glyph_attribute {
+enum {
     VT_ATTR_NULL       = 0,
     VT_ATTR_BOLD       = 1 << 0,
     VT_ATTR_FAINT      = 1 << 1,
@@ -29,7 +29,7 @@ enum glyph_attribute {
     VT_ATTR_BOLD_FAINT = VT_ATTR_BOLD | VT_ATTR_FAINT
 };
 
-enum win_mode {
+enum {
     VT_MODE_VISIBLE     = 1 << 0,
     VT_MODE_APPKEYPAD   = 1 << 2,
     VT_MODE_REVERSE     = 1 << 5,
