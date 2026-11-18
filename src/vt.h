@@ -54,6 +54,7 @@ typedef struct {
 
     void (*abort)(const char *, ...); /* Must not return */
     void (*debug)(const char *, ...);
+    int (*wcwidth)(vt_rune_t);
 
     void (*tty_write_raw)(const char *, size_t);
     void (*bell)(void);

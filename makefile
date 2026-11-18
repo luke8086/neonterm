@@ -11,7 +11,7 @@ all: neonterm.exe .SYMBOLIC
 	$(CC) $(CFLAGS) -fo=$@ -fr=$^*.err $[@
 
 build\main.obj: src\main.c src\common.h src\vt.h
-build\vt.obj: src\vt.c src\common.h src\vt.h
+build\vt.obj: src\vt.c src\vt.h
 build\wcwidth.obj: src\wcwidth.c src\common.h src\vt.h
 
 neonterm.exe: $(OBJS)

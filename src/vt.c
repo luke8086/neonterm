@@ -14,7 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "./common.h"
+#include "./vt.h"
 
 /* Arbitrary sizes */
 #define UTF_INVALID   0xFFFD
@@ -1389,7 +1389,7 @@ tputc(vt_term_st *term, vt_rune_t u)
     } else {
         len = utf8encode(u, c);
         if (!control)
-            width = nt_wcwidth(u);
+            width = term->config.wcwidth(u);
     }
 
     /*
