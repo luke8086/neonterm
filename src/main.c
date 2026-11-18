@@ -94,7 +94,7 @@ bell(void)
 }
 
 static void
-draw_cursor(int cx, int cy, cell_st g, int ox, int oy, cell_st og)
+draw_cursor(int cx, int cy, vt_cell_st g, int ox, int oy, vt_cell_st og)
 {
     (void)cx;
     (void)cy;
@@ -105,7 +105,7 @@ draw_cursor(int cx, int cy, cell_st g, int ox, int oy, cell_st og)
 }
 
 static void
-draw_line(cell_st *line, int x1, int y, int x2)
+draw_line(vt_cell_st *line, int x1, int y, int x2)
 {
     uint16_t far *dst = vga_text + y * VGA_COLS + x1;
     int x;

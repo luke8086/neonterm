@@ -46,7 +46,7 @@ typedef struct {
     uint16_t mode;    /* attribute flags */
     uint16_t fg;      /* foreground  */
     uint16_t bg;      /* background  */
-} cell_st;
+} vt_cell_st;
 
 typedef struct {
     int col;
@@ -57,8 +57,8 @@ typedef struct {
 
     void (*tty_write_raw)(const char *, size_t);
     void (*bell)(void);
-    void (*draw_cursor)(int, int, cell_st, int, int, cell_st);
-    void (*draw_line)(cell_st *, int, int, int);
+    void (*draw_cursor)(int, int, vt_cell_st, int, int, vt_cell_st);
+    void (*draw_line)(vt_cell_st *, int, int, int);
     void (*finish_draw)(void);
     int (*set_cursor)(int);
     void (*set_mode)(int, unsigned int);

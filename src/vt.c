@@ -73,7 +73,7 @@ enum escape_state {
 };
 
 typedef struct {
-    cell_st attr; /* current char attributes */
+    vt_cell_st attr; /* current char attributes */
     int x;
     int y;
     char state;
@@ -103,8 +103,8 @@ typedef struct {
 struct vt_term_st {
     int row;                /* nb row */
     int col;                /* nb col */
-    cell_st **line;         /* screen */
-    cell_st **alt;          /* alternate screen */
+    vt_cell_st **line;      /* screen */
+    vt_cell_st **alt;       /* alternate screen */
     int *dirty;             /* dirtyness of lines */
     cursor_st c;            /* cursor */
     int ocx;                /* old cursor col */
@@ -151,7 +151,7 @@ static void treset(vt_term_st *);
 static void tscrollup(vt_term_st *, int, int);
 static void tscrolldown(vt_term_st *, int, int);
 static void tsetattr(vt_term_st *, const int *, int);
-static void tsetchar(vt_term_st *, rune_t, const cell_st *, int, int);
+static void tsetchar(vt_term_st *, rune_t, const vt_cell_st *, int, int);
 static void tsetdirt(vt_term_st *, int, int);
 static void tsetscroll(vt_term_st *, int, int);
 static void tswapscreen(vt_term_st *);
@@ -396,14 +396,14 @@ vt_init(const vt_config_st *cfg)
     term->c.attr.bg = defaultbg;
     term->col = col;
     term->row = row;
-    term->line = xmalloc(term, row * sizeof(cell_st *));
-    term->alt = xmalloc(term, row * sizeof(cell_st *));
+    term->line = xmalloc(term, row * sizeof(vt_cell_st *));
+    term->alt = xmalloc(term, row * sizeof(vt_cell_st *));
     term->dirty = xmalloc(term, row * sizeof(*term->dirty));
     term->tabs = xmalloc(term, col * sizeof(*term->tabs));
 
     for (i = 0; i < row; i++) {
-        term->line[i] = xmalloc(term, col * sizeof(cell_st));
-        term->alt[i] = xmalloc(term, col * sizeof(cell_st));
+        term->line[i] = xmalloc(term, col * sizeof(vt_cell_st));
+        term->alt[i] = xmalloc(term, col * sizeof(vt_cell_st));
     }
 
     treset(term);
@@ -414,7 +414,7 @@ vt_init(const vt_config_st *cfg)
 static void
 tswapscreen(vt_term_st *term)
 {
-    cell_st **tmp = term->line;
+    vt_cell_st **tmp = term->line;
 
     term->line = term->alt;
     term->alt = tmp;
@@ -426,7 +426,7 @@ static void
 tscrolldown(vt_term_st *term, int orig, int n)
 {
     int i;
-    cell_st *temp;
+    vt_cell_st *temp;
 
     LIMIT(n, 0, term->bot-orig+1);
 
@@ -444,7 +444,7 @@ static void
 tscrollup(vt_term_st *term, int orig, int n)
 {
     int i;
-    cell_st *temp;
+    vt_cell_st *temp;
 
     LIMIT(n, 0, term->bot-orig+1);
 
@@ -537,7 +537,7 @@ tmoveto(vt_term_st *term, int x, int y)
 }
 
 static void
-tsetchar(vt_term_st *term, rune_t u, const cell_st *attr, int x, int y)
+tsetchar(vt_term_st *term, rune_t u, const vt_cell_st *attr, int x, int y)
 {
     static const char *vt100_0[62] = { /* 0x41 - 0x7e */
         "↑", "↓", "→", "←", "█", "▚", "☃", /* A - G */
@@ -578,7 +578,7 @@ static void
 tclearregion(vt_term_st *term, int x1, int y1, int x2, int y2)
 {
     int x, y, temp;
-    cell_st *gp;
+    vt_cell_st *gp;
 
     if (x1 > x2)
         temp = x1, x1 = x2, x2 = temp;
@@ -606,7 +606,7 @@ static void
 tdeletechar(vt_term_st *term, int n)
 {
     int dst, src, size;
-    cell_st *line;
+    vt_cell_st *line;
 
     LIMIT(n, 0, term->col - term->c.x);
 
@@ -615,7 +615,7 @@ tdeletechar(vt_term_st *term, int n)
     size = term->col - src;
     line = term->line[term->c.y];
 
-    memmove(&line[dst], &line[src], size * sizeof(cell_st));
+    memmove(&line[dst], &line[src], size * sizeof(vt_cell_st));
     tclearregion(term, term->col-n, term->c.y, term->col-1, term->c.y);
 }
 
@@ -623,7 +623,7 @@ static void
 tinsertblank(vt_term_st *term, int n)
 {
     int dst, src, size;
-    cell_st *line;
+    vt_cell_st *line;
 
     LIMIT(n, 0, term->col - term->c.x);
 
@@ -632,7 +632,7 @@ tinsertblank(vt_term_st *term, int n)
     size = term->col - dst;
     line = term->line[term->c.y];
 
-    memmove(&line[dst], &line[src], size * sizeof(cell_st));
+    memmove(&line[dst], &line[src], size * sizeof(vt_cell_st));
     tclearregion(term, src, term->c.y, dst - 1, term->c.y);
 }
 
@@ -1380,7 +1380,7 @@ tputc(vt_term_st *term, rune_t u)
     char c[UTF_SIZ];
     int control;
     int width, len;
-    cell_st *gp;
+    vt_cell_st *gp;
 
     control = ISCONTROL(u);
     if (u < 127) {
@@ -1486,7 +1486,7 @@ check_control_code:
     }
 
     if (IS_SET(MODE_INSERT) && term->c.x+width < term->col) {
-        memmove(gp+width, gp, (term->col - term->c.x - width) * sizeof(cell_st));
+        memmove(gp+width, gp, (term->col - term->c.x - width) * sizeof(vt_cell_st));
         gp->mode &= ~ATTR_WIDE;
     }
 
