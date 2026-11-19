@@ -1,0 +1,191 @@
+/*
+ * Copyright (c) 2026 luke8086
+ * Distributed under the terms of MIT License
+ *
+ * File: uart.c - Driver for UART 8250
+ */
+
+#include <stdint.h>
+
+#include "./common.h"
+
+enum {
+    UART_COM1 = 0x3F8,
+    UART_BASE = UART_COM1,
+    UART_IRQ  = 4,
+
+    UART_RBR  = 0, /* Receiver Buffer Register (read, DLAB=0) */
+    UART_THR  = 0, /* Transmitter Holding Register (write, DLAB=0) */
+    UART_DLL  = 0, /* Divisor Latch LSB (DLAB=1) */
+    UART_IER  = 1, /* Interrupt Enable (DLAB=0) */
+    UART_DLM  = 1, /* Divisor Latch MSB (DLAB=1) */
+    UART_FCR  = 2, /* FIFO Control (write) */
+    UART_LCR  = 3, /* Line Control */
+    UART_MCR  = 4, /* Modem Control */
+    UART_LSR  = 5, /* Line Status */
+};
+
+enum {
+    PIC1_CMD    = 0x20,
+    PIC1_DATA   = 0x21,
+    PIC1_OFFSET = 0x08, /* Interrupt vector of IRQ 0 */
+    PIC_EOI     = 0x20,
+};
+
+enum {
+    UART_BUF_SIZE = 4096,
+};
+
+static volatile uint8_t uart_buf[UART_BUF_SIZE];
+static volatile uint16_t uart_buf_head;
+static volatile uint16_t uart_buf_tail;
+
+static uint8_t uart_saved_pic_mask;
+static void (interrupt far *uart_saved_isr)(void);
+
+/* Watcom's stack overflow checks are incompatible with interrupt handlers */
+#pragma off (check_stack)
+
+static inline void
+uart_outb(uint8_t reg, uint8_t val)
+{
+    outp(UART_BASE + reg, val);
+}
+
+static inline uint8_t
+uart_inb(uint8_t reg)
+{
+    return (uint8_t)inp(UART_BASE + reg);
+}
+
+static int
+uart_has_data(void)
+{
+    return uart_inb(UART_LSR) & 0x01;
+}
+
+static uint8_t
+uart_read_data(void)
+{
+    return uart_inb(UART_RBR);
+}
+
+static void
+uart_flush_data(void)
+{
+    size_t i;
+
+    for (i = 0; i < 1024 && uart_has_data(); ++i) {
+        (void)uart_inb(UART_RBR);
+    }
+}
+
+static void
+uart_handle_data(uint8_t data)
+{
+    uint16_t uart_buf_next_head = (uart_buf_head + 1) % UART_BUF_SIZE;
+
+    /* Drop the byte if the buffer is full */
+    if (uart_buf_next_head != uart_buf_tail) {
+        uart_buf[uart_buf_head] = data;
+        uart_buf_head = uart_buf_next_head;
+    }
+}
+
+static uint8_t
+uart_can_write_data(void)
+{
+    return uart_inb(UART_LSR) & 0x20;
+}
+
+static void
+uart_write_data(uint8_t data)
+{
+    while (!uart_can_write_data()) {
+        /* Wait for the transmitter */
+    }
+
+    uart_outb(UART_THR, data);
+}
+
+static void interrupt far
+uart_handle_intr(void)
+{
+    uint8_t data;
+
+    while (uart_has_data()) {
+        data = uart_read_data();
+        uart_handle_data(data);
+    }
+
+    outp(PIC1_CMD, PIC_EOI);
+}
+
+#pragma on (check_stack)
+
+static void
+uart_set_baud_rate(uint32_t rate)
+{
+    uint16_t div = (uint16_t)(115200L / rate);
+    uint8_t lcr = uart_inb(UART_LCR);
+
+    uart_outb(UART_LCR, lcr | 0x80);
+    uart_outb(UART_DLL, div & 0xFF);
+    uart_outb(UART_DLM, (div >> 8) & 0xFF);
+    uart_outb(UART_LCR, lcr & 0x7F);
+}
+
+void
+uart_init(void)
+{
+    uart_outb(UART_IER, 0x00);
+
+    uart_saved_isr = _dos_getvect(PIC1_OFFSET + UART_IRQ);
+    _dos_setvect(PIC1_OFFSET + UART_IRQ, uart_handle_intr);
+
+    uart_outb(UART_FCR, 0x00);
+
+    uart_set_baud_rate(115200L);
+    uart_outb(UART_LCR, 0x03); /* 8N1 */
+    uart_outb(UART_MCR, 0x0B); /* DTR + RTS + OUT2 */
+
+    uart_flush_data();
+    uart_outb(UART_IER, 0x01);
+
+    uart_saved_pic_mask = (uint8_t)inp(PIC1_DATA);
+    outp(PIC1_DATA, uart_saved_pic_mask & ~(1 << UART_IRQ));
+}
+
+void
+uart_deinit(void)
+{
+    outp(PIC1_DATA, (inp(PIC1_DATA) & ~(1 << UART_IRQ)) | (uart_saved_pic_mask & (1 << UART_IRQ)));
+
+    uart_outb(UART_IER, 0x00);
+    uart_outb(UART_MCR, 0x03); /* DTR + RTS */
+
+    _dos_setvect(PIC1_OFFSET + UART_IRQ, uart_saved_isr);
+}
+
+int
+uart_read(char *buf, int n)
+{
+    int i = 0;
+
+    while (i < n && uart_buf_tail != uart_buf_head) {
+        buf[i++] = (char)uart_buf[uart_buf_tail];
+        uart_buf_tail = (uart_buf_tail + 1) % UART_BUF_SIZE;
+    }
+
+    return i;
+}
+
+void
+uart_write(const char *s, size_t n)
+{
+    size_t i;
+
+    for (i = 0; i < n; ++i) {
+        uart_write_data((uint8_t)s[i]);
+    }
+}

@@ -13,6 +13,56 @@
 
 #include "./vt.h"
 
+#ifdef __DOS__
+
+#include <conio.h>
+#include <dos.h>
+#include <i86.h>
+
+#define far __far
+#define interrupt __interrupt
+
+#else
+
+#define far
+#define interrupt
+#define MK_FP(seg, ofs) ((void far *) (((uint32_t)(seg) << 16) | (uint16_t)(ofs)))
+
+struct WORDREGS {
+    uint16_t ax, bx, cx, dx, si, di, cflag;
+};
+
+struct BYTEREGS {
+    uint8_t al, ah, bl, bh, cl, ch, dl, dh;
+};
+
+union REGS {
+    struct WORDREGS w;
+    struct WORDREGS x;
+    struct BYTEREGS h;
+};
+
+typedef void (interrupt far *nt_isr_t)(void);
+
+int int86(int, union REGS *, union REGS *);
+unsigned int inp(unsigned int);
+unsigned int outp(unsigned int, unsigned int);
+nt_isr_t _dos_getvect(unsigned int);
+void _dos_setvect(unsigned int, nt_isr_t);
+
+#endif
+
 int nt_wcwidth(vt_rune_t);
+
+/* keyboard.c */
+
+int keyboard_read(void);
+
+/* uart.c */
+
+void uart_init(void);
+void uart_deinit(void);
+int uart_read(char *, int);
+void uart_write(const char *, size_t);
 
 #endif /* _COMMON_H_ */

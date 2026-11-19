@@ -11,19 +11,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef __DOS__
-
-#include <i86.h>
-
-#define far __far
-
-#else
-
-#define far
-#define MK_FP(seg, ofs) ((void far *) (((uint32_t)(seg) << 16) | (uint16_t)(ofs)))
-
-#endif
-
 #include "./common.h"
 
 #define TERM_COLS 80
@@ -51,6 +38,8 @@ static void
 nt_abort(const char *fmt, ...)
 {
     va_list ap;
+
+    uart_deinit();
 
     va_start(ap, fmt);
     vfprintf(stderr, fmt, ap);
@@ -84,8 +73,7 @@ nt_debug(const char *fmt, ...)
 static void
 tty_write_raw(const char *s, size_t n)
 {
-    (void)s;
-    (void)n;
+    uart_write(s, n);
 }
 
 static void
@@ -96,12 +84,18 @@ bell(void)
 static void
 draw_cursor(int cx, int cy, vt_cell_st g, int ox, int oy, vt_cell_st og)
 {
-    (void)cx;
-    (void)cy;
+    union REGS r;
+
     (void)g;
     (void)ox;
     (void)oy;
     (void)og;
+
+    r.h.ah = 0x02;
+    r.h.bh = 0;
+    r.h.dh = (uint8_t)cy;
+    r.h.dl = (uint8_t)cx;
+    int86(0x10, &r, &r);
 }
 
 static void
@@ -149,9 +143,12 @@ main(void)
 {
     vt_config_st vt_config;
     vt_term_st *vt_term;
-    const char *test_input = "\n\n\n\nHello World\n";
+    char buf[512];
+    char key;
+    int n;
 
     vga_init();
+    uart_init();
 
     memset(&vt_config, 0, sizeof(vt_config));
     vt_config.col = TERM_COLS;
@@ -169,8 +166,29 @@ main(void)
     vt_config.start_draw = start_draw;
 
     vt_term = vt_init(&vt_config);
-    vt_write(vt_term, test_input, (int)strlen(test_input));
     vt_draw(vt_term);
+
+    for (;;) {
+        n = uart_read(buf, sizeof(buf));
+
+        if (n > 0) {
+            vt_write(vt_term, buf, n);
+            vt_draw(vt_term);
+        }
+
+        n = keyboard_read();
+
+        if (n == '$') {
+            break;
+        }
+
+        if ((n >= 0x20 && n < 0x7f) || n == '\r') {
+            key = (char)n;
+            vt_tty_write(vt_term, &key, 1);
+        }
+    }
+
+    uart_deinit();
 
     return 0;
 }
