@@ -1,5 +1,5 @@
 CC = wcc
-CFLAGS = -0 -ms -ox -w4 -zq -bt=dos
+CFLAGS = -0 -mc -ox -w4 -zq -bt=dos
 
 OBJS = build\main.obj build\keyboard.obj build\uart.obj build\vt.obj build\wcwidth.obj
 
