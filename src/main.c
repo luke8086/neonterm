@@ -5,10 +5,7 @@
  * File: main.c - Main code of NeonTerm
  */
 
-#include <stdarg.h>
-#include <stdio.h>
 #include <stdint.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "./common.h"
@@ -32,42 +29,6 @@ vga_init(void)
     for (i = 0; i < VGA_COLS * VGA_ROWS; ++i) {
         vga_text[i] = VGA_ATTR_DEFAULT | ' ';
     }
-}
-
-static void
-nt_abort(const char *fmt, ...)
-{
-    va_list ap;
-
-    uart_deinit();
-
-    va_start(ap, fmt);
-    vfprintf(stderr, fmt, ap);
-    va_end(ap);
-
-    exit(1);
-}
-
-static void
-nt_debug(const char *fmt, ...)
-{
-    static FILE *f = NULL;
-    static int failed = 0;
-    va_list ap;
-
-    if (!f && !failed && !(f = fopen("debug.log", "w"))) {
-        failed = 1;
-    }
-
-    if (!f) {
-        return;
-    }
-
-    va_start(ap, fmt);
-    vfprintf(f, fmt, ap);
-    va_end(ap);
-
-    fflush(f);
 }
 
 static void
@@ -153,8 +114,8 @@ main(void)
     memset(&vt_config, 0, sizeof(vt_config));
     vt_config.col = TERM_COLS;
     vt_config.row = TERM_ROWS;
-    vt_config.abort = nt_abort;
-    vt_config.debug = nt_debug;
+    vt_config.abort = util_abort;
+    vt_config.debug = util_debug;
     vt_config.wcwidth = nt_wcwidth;
     vt_config.tty_write_raw = tty_write_raw;
     vt_config.bell = bell;

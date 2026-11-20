@@ -65,4 +65,9 @@ void uart_deinit(void);
 int uart_read(char *, int);
 void uart_write(const char *, size_t);
 
+/* util.c */
+
+void util_abort(const char *, ...);
+void util_debug(const char *, ...);
+
 #endif /* _COMMON_H_ */

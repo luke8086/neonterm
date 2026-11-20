@@ -1,0 +1,49 @@
+/*
+ * Copyright (c) 2026 luke8086
+ * Distributed under the terms of MIT License
+ *
+ * File: util.c - Utility functions
+ */
+
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+
+#include "./common.h"
+
+void
+util_abort(const char *fmt, ...)
+{
+    va_list ap;
+
+    uart_deinit();
+
+    va_start(ap, fmt);
+    vfprintf(stderr, fmt, ap);
+    va_end(ap);
+
+    exit(1);
+}
+
+void
+util_debug(const char *fmt, ...)
+{
+    static FILE *f = NULL;
+    static int failed = 0;
+    va_list ap;
+
+    if (!f && !failed && !(f = fopen("debug.log", "w"))) {
+        failed = 1;
+    }
+
+    if (!f) {
+        return;
+    }
+
+    va_start(ap, fmt);
+    vfprintf(f, fmt, ap);
+    va_end(ap);
+
+    fflush(f);
+}
