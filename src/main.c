@@ -149,7 +149,5 @@ main(void)
         }
     }
 
-    uart_deinit();
-
     return 0;
 }

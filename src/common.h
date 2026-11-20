@@ -63,7 +63,6 @@ int rune_width(vt_rune_t);
 /* uart.c */
 
 void uart_init(void);
-void uart_deinit(void);
 int uart_read(char *, int);
 void uart_write(const char *, size_t);
 

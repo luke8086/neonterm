@@ -6,6 +6,7 @@
  */
 
 #include <stdint.h>
+#include <stdlib.h>
 
 #include "./common.h"
 
@@ -135,6 +136,17 @@ uart_set_baud_rate(uint32_t rate)
     uart_outb(UART_LCR, lcr & 0x7F);
 }
 
+static void
+uart_deinit(void)
+{
+    outp(PIC1_DATA, (inp(PIC1_DATA) & ~(1 << UART_IRQ)) | (uart_saved_pic_mask & (1 << UART_IRQ)));
+
+    uart_outb(UART_IER, 0x00);
+    uart_outb(UART_MCR, 0x03); /* DTR + RTS */
+
+    _dos_setvect(PIC1_OFFSET + UART_IRQ, uart_saved_isr);
+}
+
 void
 uart_init(void)
 {
@@ -154,17 +166,8 @@ uart_init(void)
 
     uart_saved_pic_mask = (uint8_t)inp(PIC1_DATA);
     outp(PIC1_DATA, uart_saved_pic_mask & ~(1 << UART_IRQ));
-}
 
-void
-uart_deinit(void)
-{
-    outp(PIC1_DATA, (inp(PIC1_DATA) & ~(1 << UART_IRQ)) | (uart_saved_pic_mask & (1 << UART_IRQ)));
-
-    uart_outb(UART_IER, 0x00);
-    uart_outb(UART_MCR, 0x03); /* DTR + RTS */
-
-    _dos_setvect(PIC1_OFFSET + UART_IRQ, uart_saved_isr);
+    atexit(uart_deinit);
 }
 
 int

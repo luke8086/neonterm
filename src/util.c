@@ -17,8 +17,6 @@ util_abort(const char *fmt, ...)
 {
     va_list ap;
 
-    uart_deinit();
-
     va_start(ap, fmt);
     vfprintf(stderr, fmt, ap);
     va_end(ap);
