@@ -52,11 +52,13 @@ void _dos_setvect(unsigned int, nt_isr_t);
 
 #endif
 
-int nt_wcwidth(vt_rune_t);
-
 /* keyboard.c */
 
 int keyboard_read(void);
+
+/* rune.c */
+
+int rune_width(vt_rune_t);
 
 /* uart.c */
 

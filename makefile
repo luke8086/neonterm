@@ -1,7 +1,7 @@
 CC = wcc
 CFLAGS = -0 -mc -ox -w4 -zq -bt=dos
 
-OBJS = build\main.obj build\keyboard.obj build\uart.obj build\util.obj build\vt.obj build\wcwidth.obj
+OBJS = build\main.obj build\keyboard.obj build\rune.obj build\uart.obj build\util.obj build\vt.obj
 
 .c: src
 
@@ -12,10 +12,10 @@ all: neonterm.exe .SYMBOLIC
 
 build\main.obj: src\main.c src\common.h src\vt.h
 build\keyboard.obj: src\keyboard.c src\common.h src\vt.h
+build\rune.obj: src\rune.c src\common.h src\vt.h
 build\uart.obj: src\uart.c src\common.h src\vt.h
 build\util.obj: src\util.c src\common.h src\vt.h
 build\vt.obj: src\vt.c src\vt.h
-build\wcwidth.obj: src\wcwidth.c src\common.h src\vt.h
 
 neonterm.exe: $(OBJS)
 	%create build\neonterm.lnk

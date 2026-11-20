@@ -116,7 +116,7 @@ main(void)
     vt_config.row = TERM_ROWS;
     vt_config.abort = util_abort;
     vt_config.debug = util_debug;
-    vt_config.wcwidth = nt_wcwidth;
+    vt_config.wcwidth = rune_width;
     vt_config.tty_write_raw = tty_write_raw;
     vt_config.bell = bell;
     vt_config.draw_cursor = draw_cursor;

@@ -2,7 +2,7 @@
  * Copyright (c) 2026 luke8086
  * Distributed under the terms of MIT License
  *
- * File: wcwidth.c - Built-in implementation of wcwidth
+ * File: rune.c - Operations on runes
  */
 
 #include <stdint.h>
@@ -547,7 +547,7 @@ in_range(const uint32_t (*ranges)[2], int n, vt_rune_t c)
 }
 
 int
-nt_wcwidth(vt_rune_t u)
+rune_width(vt_rune_t u)
 {
     if (in_range(ranges_0, COUNT_OF(ranges_0), u)) {
         return 0;
