@@ -527,11 +527,18 @@ static const uint32_t ranges_2[][2] = {
 static int
 in_range(const uint32_t (*ranges)[2], int n, vt_rune_t c)
 {
-    int i;
+    int lo = 0;
+    int hi = n - 1;
+    int mid;
 
-    /* FIXME: Replace with binary search */
-    for (i = 0; i < n; ++i) {
-        if (c >= ranges[i][0] && c <= ranges[i][1]) {
+    while (lo <= hi) {
+        mid = (lo + hi) / 2;
+
+        if (c < ranges[mid][0]) {
+            hi = mid - 1;
+        } else if (c > ranges[mid][1]) {
+            lo = mid + 1;
+        } else {
             return 1;
         }
     }
