@@ -13,6 +13,8 @@
 
 #include "./vt.h"
 
+#define COUNT_OF(a) (sizeof(a) / sizeof(a)[0])
+
 #ifdef __DOS__
 
 #include <conio.h>
@@ -26,7 +28,7 @@
 
 #define far
 #define interrupt
-#define MK_FP(seg, ofs) ((void far *) (((uint32_t)(seg) << 16) | (uint16_t)(ofs)))
+#define MK_FP(seg, ofs) ((void far *)(uintptr_t)(((uint32_t)(seg) << 16) | (uint16_t)(ofs)))
 
 struct WORDREGS {
     uint16_t ax, bx, cx, dx, si, di, cflag;
@@ -47,10 +49,26 @@ typedef void (interrupt far *nt_isr_t)(void);
 int int86(int, union REGS *, union REGS *);
 unsigned int inp(unsigned int);
 unsigned int outp(unsigned int, unsigned int);
+unsigned int outpw(unsigned int, unsigned int);
 nt_isr_t _dos_getvect(unsigned int);
 void _dos_setvect(unsigned int, nt_isr_t);
 
 #endif
+
+/* font.c */
+
+enum {
+    FONT_WIDTH  = 8,
+    FONT_HEIGHT = 14,
+};
+
+enum {
+    FONT_NORMAL,
+    FONT_BOLD,
+    FONT_EMOJI,
+};
+
+const uint8_t far *font_find_glyph(int, vt_rune_t);
 
 /* keyboard.c */
 
@@ -71,5 +89,16 @@ void uart_write(const char *, size_t);
 void util_abort(const char *, ...);
 void *util_calloc(size_t, size_t);
 void util_debug(const char *, ...);
+
+/* vga.c */
+
+enum {
+    VGA_WIDTH  = 640,
+    VGA_HEIGHT = 480,
+};
+
+void vga_init(void);
+void vga_deinit(void);
+void vga_draw_glyph(int, int, int, const uint8_t far *, uint8_t, uint8_t);
 
 #endif /* _COMMON_H_ */

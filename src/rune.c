@@ -9,8 +9,6 @@
 
 #include "./common.h"
 
-#define COUNT_OF(a) (sizeof(a) / sizeof(a)[0])
-
 static const uint32_t ranges_0[][2] = {
     { 0x00000, 0x00000 },
     { 0x00300, 0x0036f },

@@ -1,7 +1,7 @@
 CC = wcc
 CFLAGS = -0 -mc -ox -w4 -zq -bt=dos
 
-OBJS = build\main.obj build\keyboard.obj build\rune.obj build\uart.obj build\util.obj build\vt.obj
+OBJS = build\main.obj build\font.obj build\keyboard.obj build\rune.obj build\uart.obj build\util.obj build\vga.obj build\vt.obj
 
 .c: src
 
@@ -11,10 +11,12 @@ all: neonterm.exe .SYMBOLIC
 	$(CC) $(CFLAGS) -fo=$@ -fr=$^*.err $[@
 
 build\main.obj: src\main.c src\common.h src\vt.h
+build\font.obj: src\font.c src\common.h src\vt.h vendor\terminus\ter-u14n.h vendor\terminus\ter-u14b.h vendor\mona\mona12em.h
 build\keyboard.obj: src\keyboard.c src\common.h src\vt.h
 build\rune.obj: src\rune.c src\common.h src\vt.h
 build\uart.obj: src\uart.c src\common.h src\vt.h
 build\util.obj: src\util.c src\common.h src\vt.h
+build\vga.obj: src\vga.c src\common.h src\vt.h
 build\vt.obj: src\vt.c src\vt.h
 
 neonterm.exe: $(OBJS)

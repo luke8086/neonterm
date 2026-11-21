@@ -10,25 +10,46 @@
 
 #include "./common.h"
 
-#define TERM_COLS 80
-#define TERM_ROWS 24
-
-#define VGA_COLS 80
-#define VGA_ROWS 25
-#define VGA_ATTR_DEFAULT 0x0700
-
-static uint16_t far *vga_text;
+enum {
+    TERM_COLS = VGA_WIDTH / FONT_WIDTH,
+    TERM_ROWS = VGA_HEIGHT / FONT_HEIGHT,
+    TERM_FG = 7,
+    TERM_BG = 0,
+};
 
 static void
-vga_init(void)
+draw_cell(int x, int y, const vt_cell_st *cell, int reverse)
 {
-    int i;
+    uint8_t fg = reverse ? TERM_BG : TERM_FG;
+    uint8_t bg = reverse ? TERM_FG : TERM_BG;
+    int px = x * FONT_WIDTH;
+    int py = y * FONT_HEIGHT;
+    const uint8_t far *glyph;
 
-    vga_text = (uint16_t far *)MK_FP(0xB800, 0);
-
-    for (i = 0; i < VGA_COLS * VGA_ROWS; ++i) {
-        vga_text[i] = VGA_ATTR_DEFAULT | ' ';
+    if (cell->mode & VT_ATTR_WDUMMY) {
+        return;
     }
+
+    if (cell->mode & VT_ATTR_WIDE) {
+        glyph = font_find_glyph(FONT_EMOJI, cell->u);
+
+        if (glyph) {
+            vga_draw_glyph(px, py, 2 * FONT_WIDTH, glyph, fg, bg);
+            return;
+        }
+
+        /* Draw unknown wide chars as a replacement char and a space */
+        vga_draw_glyph(px + FONT_WIDTH, py, FONT_WIDTH,
+            font_find_glyph(FONT_NORMAL, ' '), fg, bg);
+    }
+
+    glyph = font_find_glyph(FONT_NORMAL, cell->u == 0 ? ' ' : cell->u);
+
+    if (!glyph) {
+        glyph = font_find_glyph(FONT_NORMAL, 0xFFFD);
+    }
+
+    vga_draw_glyph(px, py, FONT_WIDTH, glyph, fg, bg);
 }
 
 static void
@@ -45,31 +66,17 @@ bell(void)
 static void
 draw_cursor(int cx, int cy, vt_cell_st g, int ox, int oy, vt_cell_st og)
 {
-    union REGS r;
-
-    (void)g;
-    (void)ox;
-    (void)oy;
-    (void)og;
-
-    r.h.ah = 0x02;
-    r.h.bh = 0;
-    r.h.dh = (uint8_t)cy;
-    r.h.dl = (uint8_t)cx;
-    int86(0x10, &r, &r);
+    draw_cell(ox, oy, &og, 0);
+    draw_cell(cx, cy, &g, 1);
 }
 
 static void
 draw_line(vt_cell_st *line, int x1, int y, int x2)
 {
-    uint16_t far *dst = vga_text + y * VGA_COLS + x1;
     int x;
 
     for (x = x1; x < x2; ++x) {
-        vt_rune_t u = line[x].u;
-        uint8_t c = (u == 0) ? ' ' : (u < 0x80) ? (uint8_t)u : '?';
-
-        *dst++ = VGA_ATTR_DEFAULT | c;
+        draw_cell(x, y, &line[x], 0);
     }
 }
 
@@ -108,8 +115,9 @@ main(void)
     char key;
     int n;
 
-    vga_init();
     uart_init();
+
+    vga_init();
 
     memset(&vt_config, 0, sizeof(vt_config));
     vt_config.col = TERM_COLS;
@@ -148,6 +156,8 @@ main(void)
             vt_tty_write(vt_term, &key, 1);
         }
     }
+
+    vga_deinit();
 
     return 0;
 }
