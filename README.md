@@ -17,6 +17,10 @@
   [Noto Emoji](https://github.com/googlefonts/noto-emoji)
   ([LICENSE](licenses/NOTOEMOJ.TXT))
 
+- Color themes in [NEONTERM.INI](NEONTERM.INI) have been obtained from
+  the projects listed with each theme
+  ([LICENSES](licenses/THEMES.TXT))
+
 - INI parser in [vendor/inih](vendor/inih) has been obtained from
   [inih](https://github.com/benhoyt/inih) at version r63
   ([LICENSE](licenses/INIH.TXT))

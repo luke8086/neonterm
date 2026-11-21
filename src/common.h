@@ -58,6 +58,7 @@ unsigned int outpw(unsigned int, unsigned int);
 nt_isr_t _dos_getvect(unsigned int);
 void _dos_setvect(unsigned int, nt_isr_t);
 int stricmp(const char *, const char *);
+int strnicmp(const char *, const char *, size_t);
 void _splitpath(const char *, char *, char *, char *, char *);
 void _makepath(char *, const char *, const char *, const char *, const char *);
 void cpu_sti_hlt(void);
@@ -66,17 +67,16 @@ void cpu_sti_hlt(void);
 
 /* colors.c */
 
-enum {
-    COLORS_DEFAULT_FG = 7,
-    COLORS_DEFAULT_BG = 0,
-};
-
+extern const uint8_t colors_table[256];
 void colors_get(const vt_cell_st *, unsigned int, uint8_t *, uint8_t *);
 
 /* config.c */
 
 typedef struct {
     uint32_t uart_baud_rate;
+
+    uint8_t fg_color;
+    uint8_t bg_color;
 } config_st;
 
 extern config_st config;
@@ -130,6 +130,7 @@ enum {
 
 void vga_init(void);
 void vga_deinit(void);
+void vga_set_color(uint8_t, uint8_t, uint8_t, uint8_t);
 void vga_draw_glyph(int, int, int, const uint8_t far *, uint8_t, uint8_t, int);
 
 #endif /* _COMMON_H_ */

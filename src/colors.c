@@ -10,7 +10,7 @@
 #include "./common.h"
 
 /* Mapping of 256 cell (xterm) colors to 16 VGA colors */
-static const uint8_t colors_table[256] = {
+const uint8_t colors_table[256] = {
      0,  4,  2,  6,  1,  5,  3,  7,  8, 12, 10, 14,  9, 13, 11, 15,
      0,  1,  1,  1,  1,  1,  2,  8,  3,  3,  3,  9,  2,  3,  3,  3,
      3,  3,  2,  3,  3,  3,  3,  3,  2,  3,  3,  3,  3, 11,  2, 10,
@@ -34,8 +34,8 @@ colors_get(const vt_cell_st *cell, unsigned int term_modes, uint8_t *fg, uint8_t
 {
     uint8_t tmp;
 
-    *fg = (cell->fg < 256) ? colors_table[cell->fg] : COLORS_DEFAULT_FG;
-    *bg = (cell->bg < 256) ? colors_table[cell->bg] : COLORS_DEFAULT_BG;
+    *fg = colors_table[(cell->fg < 256) ? cell->fg : config.fg_color];
+    *bg = colors_table[(cell->bg < 256) ? cell->bg : config.bg_color];
 
     if (!(cell->mode & VT_ATTR_REVERSE) != !(term_modes & VT_MODE_REVERSE)) {
         tmp = *fg;

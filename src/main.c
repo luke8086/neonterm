@@ -173,11 +173,11 @@ main(int argc, char *argv[])
 
     (void)argc;
 
+    vga_init();
+
     config_load(argv[0]);
 
     uart_init();
-
-    vga_init();
 
     memset(&vt_config, 0, sizeof(vt_config));
     vt_config.col = TERM_COLS;

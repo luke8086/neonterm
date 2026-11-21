@@ -11,6 +11,8 @@
 
 enum {
     VGA_SEQ_INDEX = 0x3C4,
+    VGA_DAC_INDEX = 0x3C8,
+    VGA_DAC_DATA  = 0x3C9,
     VGA_PITCH     = VGA_WIDTH / 8,
 };
 
@@ -40,6 +42,24 @@ void
 vga_deinit(void)
 {
     vga_set_mode(0x03);
+}
+
+void
+vga_set_color(uint8_t index, uint8_t r, uint8_t g, uint8_t b)
+{
+    union REGS regs;
+
+    /* Point palette register at given index to DAC register at the same index */
+    regs.h.ah = 0x10;
+    regs.h.al = 0x00;
+    regs.h.bl = index;
+    regs.h.bh = index;
+    int86(0x10, &regs, &regs);
+
+    outp(VGA_DAC_INDEX, index);
+    outp(VGA_DAC_DATA, r >> 2);
+    outp(VGA_DAC_DATA, g >> 2);
+    outp(VGA_DAC_DATA, b >> 2);
 }
 
 void
