@@ -1,1 +1,2 @@
 NEONTERM.INI eol=crlf
+licenses/*.TXT eol=crlf
