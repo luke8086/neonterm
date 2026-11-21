@@ -45,7 +45,9 @@ config_handle(void *user, const char *section, const char *name, const char *val
         return config_parse_uart_baud_rate(value, &config.uart_baud_rate);
     }
 
-    return 0;
+    util_debug("config: unknown setting [%s] %s\n", section, name);
+
+    return 1;
 }
 
 void
