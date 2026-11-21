@@ -17,6 +17,10 @@
   [Noto Emoji](https://github.com/googlefonts/noto-emoji)
   ([LICENSE](vendor/mona/LICENSE-noto-emoji.txt))
 
+- INI parser in [vendor/inih](vendor/inih) has been obtained from
+  [inih](https://github.com/benhoyt/inih) at version r63
+  ([LICENSE](vendor/inih/LICENSE.txt))
+
 ## License
 
 Except where otherwise noted, NeonTerm is licensed under
