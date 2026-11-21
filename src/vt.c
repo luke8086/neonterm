@@ -5,7 +5,7 @@
  *
  * File: vt.c - Terminal emulation
  *
- * Derived from st (https://st.suckless.org), see LICENSE.
+ * Derived from st (https://st.suckless.org), see licenses/NEONTERM.TXT
  */
 
 #include <ctype.h>

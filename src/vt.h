@@ -5,7 +5,7 @@
  *
  * File: vt.h - Interface to terminal emulator
  *
- * Derived from st (https://st.suckless.org), see LICENSE.
+ * Derived from st (https://st.suckless.org), see licenses/NEONTERM.TXT
  */
 
 #ifndef _VT_H_
