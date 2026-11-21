@@ -107,13 +107,17 @@ start_draw(void)
 }
 
 int
-main(void)
+main(int argc, char *argv[])
 {
     vt_config_st vt_config;
     vt_term_st *vt_term;
     char buf[512];
     char key;
     int n;
+
+    (void)argc;
+
+    config_load(argv[0]);
 
     uart_init();
 

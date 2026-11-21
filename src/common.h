@@ -28,6 +28,9 @@
 
 #define far
 #define interrupt
+#define _MAX_DRIVE 3
+#define _MAX_DIR 130
+#define _MAX_PATH 144
 #define MK_FP(seg, ofs) ((void far *)(uintptr_t)(((uint32_t)(seg) << 16) | (uint16_t)(ofs)))
 
 struct WORDREGS {
@@ -52,8 +55,21 @@ unsigned int outp(unsigned int, unsigned int);
 unsigned int outpw(unsigned int, unsigned int);
 nt_isr_t _dos_getvect(unsigned int);
 void _dos_setvect(unsigned int, nt_isr_t);
+int stricmp(const char *, const char *);
+void _splitpath(const char *, char *, char *, char *, char *);
+void _makepath(char *, const char *, const char *, const char *, const char *);
 
 #endif
+
+/* config.c */
+
+typedef struct {
+    uint32_t uart_baud_rate;
+} config_st;
+
+extern config_st config;
+
+void config_load(const char *);
 
 /* font.c */
 

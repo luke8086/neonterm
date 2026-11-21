@@ -157,7 +157,7 @@ uart_init(void)
 
     uart_outb(UART_FCR, 0x00);
 
-    uart_set_baud_rate(115200L);
+    uart_set_baud_rate(config.uart_baud_rate);
     uart_outb(UART_LCR, 0x03); /* 8N1 */
     uart_outb(UART_MCR, 0x0B); /* DTR + RTS + OUT2 */
 
