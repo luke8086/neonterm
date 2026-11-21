@@ -24,6 +24,18 @@ util_abort(const char *fmt, ...)
     exit(1);
 }
 
+void *
+util_calloc(size_t count, size_t size)
+{
+    void *ptr = calloc(count, size);
+
+    if (!ptr) {
+        util_abort("Out of memory\n");
+    }
+
+    return ptr;
+}
+
 void
 util_debug(const char *fmt, ...)
 {
