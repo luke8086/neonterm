@@ -112,8 +112,10 @@ main(int argc, char *argv[])
     vt_config_st vt_config;
     vt_term_st *vt_term;
     char buf[512];
-    char key;
-    int n;
+    int buf_len = 0;
+    int nread, nconsumed;
+    int key;
+    char ch;
 
     (void)argc;
 
@@ -142,22 +144,27 @@ main(int argc, char *argv[])
     vt_draw(vt_term);
 
     for (;;) {
-        n = uart_read(buf, sizeof(buf));
+        nread = uart_read(buf + buf_len, (int)sizeof(buf) - buf_len);
+        buf_len += nread;
 
-        if (n > 0) {
-            vt_write(vt_term, buf, n);
+        if (nread > 0) {
+            /* Keep an incomplete UTF-8 sequence for the next read */
+            nconsumed = vt_write(vt_term, buf, buf_len);
+            memmove(buf, buf + nconsumed, buf_len - nconsumed);
+            buf_len -= nconsumed;
+
             vt_draw(vt_term);
         }
 
-        n = keyboard_read();
+        key = keyboard_read();
 
-        if (n == '$') {
+        if (key == '$') {
             break;
         }
 
-        if ((n >= 0x20 && n < 0x7f) || n == '\r') {
-            key = (char)n;
-            vt_tty_write(vt_term, &key, 1);
+        if ((key >= 0x20 && key < 0x7f) || key == '\r') {
+            ch = (char)key;
+            vt_tty_write(vt_term, &ch, 1);
         }
 
         util_idle();
