@@ -10,13 +10,20 @@
 #include "./common.h"
 
 int
-keyboard_read(void)
+keyboard_pending(void)
 {
     volatile uint16_t far *kbd_buf_head = (volatile uint16_t far *)MK_FP(0x40, 0x1a);
     volatile uint16_t far *kbd_buf_tail = (volatile uint16_t far *)MK_FP(0x40, 0x1c);
+
+    return *kbd_buf_head != *kbd_buf_tail;
+}
+
+int
+keyboard_read(void)
+{
     union REGS r;
 
-    if (*kbd_buf_head == *kbd_buf_tail) {
+    if (!keyboard_pending()) {
         return -1;
     }
 

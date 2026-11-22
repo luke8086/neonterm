@@ -21,6 +21,9 @@
 #define far __far
 #define interrupt __interrupt
 
+void cpu_sti_hlt(void);
+#pragma aux cpu_sti_hlt = "sti" "hlt" modify exact [];
+
 #else
 
 #define far
@@ -49,12 +52,15 @@ typedef void (interrupt far *nt_isr_t)(void);
 int int86(int, union REGS *, union REGS *);
 unsigned int inp(unsigned int);
 unsigned int outp(unsigned int, unsigned int);
+void _disable(void);
+void _enable(void);
 unsigned int outpw(unsigned int, unsigned int);
 nt_isr_t _dos_getvect(unsigned int);
 void _dos_setvect(unsigned int, nt_isr_t);
 int stricmp(const char *, const char *);
 void _splitpath(const char *, char *, char *, char *, char *);
 void _makepath(char *, const char *, const char *, const char *, const char *);
+void cpu_sti_hlt(void);
 
 #endif
 
@@ -85,6 +91,7 @@ const uint8_t far *font_find_glyph(int, vt_rune_t);
 
 /* keyboard.c */
 
+int keyboard_pending(void);
 int keyboard_read(void);
 
 /* rune.c */
@@ -94,6 +101,7 @@ int rune_width(vt_rune_t);
 /* uart.c */
 
 void uart_init(void);
+int uart_pending(void);
 int uart_read(char *, int);
 void uart_write(const char *, size_t);
 
@@ -102,6 +110,7 @@ void uart_write(const char *, size_t);
 void util_abort(const char *, ...);
 void *util_calloc(size_t, size_t);
 void util_debug(const char *, ...);
+void util_idle(void);
 
 /* vga.c */
 

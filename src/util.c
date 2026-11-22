@@ -59,3 +59,16 @@ util_debug(const char *fmt, ...)
 
     fflush(f);
 }
+
+void
+util_idle(void)
+{
+    _disable();
+
+    if (uart_pending() || keyboard_pending()) {
+        _enable();
+        return;
+    }
+
+    cpu_sti_hlt();
+}

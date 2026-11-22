@@ -171,6 +171,12 @@ uart_init(void)
 }
 
 int
+uart_pending(void)
+{
+    return uart_buf_head != uart_buf_tail;
+}
+
+int
 uart_read(char *buf, int n)
 {
     int i = 0;

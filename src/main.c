@@ -159,6 +159,8 @@ main(int argc, char *argv[])
             key = (char)n;
             vt_tty_write(vt_term, &key, 1);
         }
+
+        util_idle();
     }
 
     vga_deinit();
