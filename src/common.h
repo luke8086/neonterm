@@ -130,6 +130,6 @@ enum {
 
 void vga_init(void);
 void vga_deinit(void);
-void vga_draw_glyph(int, int, int, const uint8_t far *, uint8_t, uint8_t);
+void vga_draw_glyph(int, int, int, const uint8_t far *, uint8_t, uint8_t, int);
 
 #endif /* _COMMON_H_ */

@@ -15,14 +15,22 @@ enum {
     TERM_ROWS = VGA_HEIGHT / FONT_HEIGHT,
 };
 
+enum {
+    CURSOR_NONE,
+    CURSOR_BLOCK,
+    CURSOR_UNDERLINE,
+};
+
 static unsigned int term_modes;
 static int term_needs_redraw;
+static int term_cursor_style = CURSOR_BLOCK;
 
 static void
-draw_cell(int x, int y, const vt_cell_st *cell, int reverse)
+draw_cell(int x, int y, const vt_cell_st *cell, int cursor_style)
 {
     int px = x * FONT_WIDTH;
     int py = y * FONT_HEIGHT;
+    int underline = 0;
     const uint8_t far *glyph;
     uint8_t fg, bg, tmp;
     vt_rune_t u;
@@ -33,23 +41,25 @@ draw_cell(int x, int y, const vt_cell_st *cell, int reverse)
 
     colors_get(cell, term_modes, &fg, &bg);
 
-    if (reverse) {
+    if (cursor_style == CURSOR_BLOCK) {
         tmp = fg;
         fg = bg;
         bg = tmp;
+    } else if (cursor_style == CURSOR_UNDERLINE) {
+        underline = 2;
     }
 
     if (cell->mode & VT_ATTR_WIDE) {
         glyph = font_find_glyph(FONT_EMOJI, cell->u);
 
         if (glyph) {
-            vga_draw_glyph(px, py, 2 * FONT_WIDTH, glyph, fg, bg);
+            vga_draw_glyph(px, py, 2 * FONT_WIDTH, glyph, fg, bg, underline);
             return;
         }
 
         /* Draw unknown wide chars as a replacement char and a space */
         vga_draw_glyph(px + FONT_WIDTH, py, FONT_WIDTH,
-            font_find_glyph(FONT_NORMAL, ' '), fg, bg);
+            font_find_glyph(FONT_NORMAL, ' '), fg, bg, underline);
     }
 
     u = cell->u == 0 ? ' ' : cell->u;
@@ -67,7 +77,7 @@ draw_cell(int x, int y, const vt_cell_st *cell, int reverse)
         glyph = font_find_glyph(FONT_NORMAL, 0xFFFD);
     }
 
-    vga_draw_glyph(px, py, FONT_WIDTH, glyph, fg, bg);
+    vga_draw_glyph(px, py, FONT_WIDTH, glyph, fg, bg, underline);
 }
 
 static void
@@ -84,8 +94,10 @@ bell(void)
 static void
 draw_cursor(int cx, int cy, vt_cell_st g, int ox, int oy, vt_cell_st og)
 {
-    draw_cell(ox, oy, &og, 0);
-    draw_cell(cx, cy, &g, 1);
+    int style = (term_modes & VT_MODE_HIDE) ? CURSOR_NONE : term_cursor_style;
+
+    draw_cell(ox, oy, &og, CURSOR_NONE);
+    draw_cell(cx, cy, &g, style);
 }
 
 static void
@@ -94,7 +106,7 @@ draw_line(vt_cell_st *line, int x1, int y, int x2)
     int x;
 
     for (x = x1; x < x2; ++x) {
-        draw_cell(x, y, &line[x], 0);
+        draw_cell(x, y, &line[x], CURSOR_NONE);
     }
 }
 
@@ -106,7 +118,13 @@ finish_draw(void)
 static int
 set_cursor(int cursor)
 {
-    (void)cursor;
+    /* DECSCUSR: 0-2 block, 3-4 underline, 5-6 bar (drawn as underline) */
+
+    if (cursor < 0 || cursor > 6) {
+        return 1;
+    }
+
+    term_cursor_style = (cursor <= 2) ? CURSOR_BLOCK : CURSOR_UNDERLINE;
 
     return 0;
 }

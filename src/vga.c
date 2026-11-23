@@ -43,10 +43,13 @@ vga_deinit(void)
 }
 
 void
-vga_draw_glyph(int x, int y, int width, const uint8_t far *glyph, uint8_t fg, uint8_t bg)
+vga_draw_glyph(int x, int y, int width, const uint8_t far *glyph,
+    uint8_t fg, uint8_t bg, int underline)
 {
     int pitch = width / 8;
+    int glyph_rows = FONT_HEIGHT - underline;
     int plane, row, i;
+    uint8_t bits;
 
     uint16_t ofs0 = (uint16_t)y * VGA_PITCH + x / 8;
 
@@ -62,7 +65,8 @@ vga_draw_glyph(int x, int y, int width, const uint8_t far *glyph, uint8_t fg, ui
             uint8_t far *dst = MK_FP(0xA000, ofs);
 
             for (i = 0; i < pitch; ++i) {
-                dst[i] = (src[i] & fg_mask) | (~src[i] & bg_mask);
+                bits = (row < glyph_rows) ? src[i] : 0xFF;
+                dst[i] = (bits & fg_mask) | (~bits & bg_mask);
             }
 
             src += pitch;
