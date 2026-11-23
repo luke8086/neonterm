@@ -5,6 +5,7 @@
  * File: main.c - Main code of NeonTerm
  */
 
+#include <signal.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -172,6 +173,9 @@ main(int argc, char *argv[])
     char ch;
 
     (void)argc;
+
+    signal(SIGINT, SIG_IGN);
+    signal(SIGBREAK, SIG_IGN);
 
     vga_init();
 

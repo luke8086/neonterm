@@ -31,6 +31,8 @@ void cpu_sti_hlt(void);
 #define _MAX_DRIVE 3
 #define _MAX_DIR 130
 #define _MAX_PATH 144
+#define SIGBREAK 21
+
 #define MK_FP(seg, ofs) ((void far *)(uintptr_t)(((uint32_t)(seg) << 16) | (uint16_t)(ofs)))
 
 struct WORDREGS {
