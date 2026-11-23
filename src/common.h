@@ -64,6 +64,15 @@ void cpu_sti_hlt(void);
 
 #endif
 
+/* colors.c */
+
+enum {
+    COLORS_DEFAULT_FG = 7,
+    COLORS_DEFAULT_BG = 0,
+};
+
+void colors_get(const vt_cell_st *, unsigned int, uint8_t *, uint8_t *);
+
 /* config.c */
 
 typedef struct {

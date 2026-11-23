@@ -13,21 +13,30 @@
 enum {
     TERM_COLS = VGA_WIDTH / FONT_WIDTH,
     TERM_ROWS = VGA_HEIGHT / FONT_HEIGHT,
-    TERM_FG = 7,
-    TERM_BG = 0,
 };
+
+static unsigned int term_modes;
+static int term_needs_redraw;
 
 static void
 draw_cell(int x, int y, const vt_cell_st *cell, int reverse)
 {
-    uint8_t fg = reverse ? TERM_BG : TERM_FG;
-    uint8_t bg = reverse ? TERM_FG : TERM_BG;
     int px = x * FONT_WIDTH;
     int py = y * FONT_HEIGHT;
     const uint8_t far *glyph;
+    uint8_t fg, bg, tmp;
+    vt_rune_t u;
 
     if (cell->mode & VT_ATTR_WDUMMY) {
         return;
+    }
+
+    colors_get(cell, term_modes, &fg, &bg);
+
+    if (reverse) {
+        tmp = fg;
+        fg = bg;
+        bg = tmp;
     }
 
     if (cell->mode & VT_ATTR_WIDE) {
@@ -43,7 +52,16 @@ draw_cell(int x, int y, const vt_cell_st *cell, int reverse)
             font_find_glyph(FONT_NORMAL, ' '), fg, bg);
     }
 
-    glyph = font_find_glyph(FONT_NORMAL, cell->u == 0 ? ' ' : cell->u);
+    u = cell->u == 0 ? ' ' : cell->u;
+    glyph = NULL;
+
+    if (cell->mode & VT_ATTR_BOLD) {
+        glyph = font_find_glyph(FONT_BOLD, u);
+    }
+
+    if (!glyph) {
+        glyph = font_find_glyph(FONT_NORMAL, u);
+    }
 
     if (!glyph) {
         glyph = font_find_glyph(FONT_NORMAL, 0xFFFD);
@@ -96,14 +114,32 @@ set_cursor(int cursor)
 static void
 set_mode(int set, unsigned int flags)
 {
-    (void)set;
-    (void)flags;
+    if (set) {
+        term_modes |= flags;
+    } else {
+        term_modes &= ~flags;
+    }
+
+    if (flags & VT_MODE_REVERSE) {
+        term_needs_redraw = 1;
+    }
 }
 
 static int
 start_draw(void)
 {
     return 1;
+}
+
+static void
+draw(vt_term_st *vt_term)
+{
+    if (term_needs_redraw) {
+        term_needs_redraw = 0;
+        vt_redraw(vt_term);
+    } else {
+        vt_draw(vt_term);
+    }
 }
 
 int
@@ -141,7 +177,7 @@ main(int argc, char *argv[])
     vt_config.start_draw = start_draw;
 
     vt_term = vt_init(&vt_config);
-    vt_draw(vt_term);
+    draw(vt_term);
 
     for (;;) {
         nread = uart_read(buf + buf_len, (int)sizeof(buf) - buf_len);
@@ -153,7 +189,7 @@ main(int argc, char *argv[])
             memmove(buf, buf + nconsumed, buf_len - nconsumed);
             buf_len -= nconsumed;
 
-            vt_draw(vt_term);
+            draw(vt_term);
         }
 
         key = keyboard_read();
