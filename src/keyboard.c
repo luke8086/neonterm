@@ -9,6 +9,20 @@
 
 #include "./common.h"
 
+enum {
+    MOD_RSHIFT = 0x01,
+    MOD_LSHIFT = 0x02,
+    MOD_CTRL   = 0x04,
+    MOD_ALT    = 0x08
+};
+
+enum {
+    SC_ESC       = 0x01,
+    SC_TAB       = 0x0f,
+    SC_ENTER     = 0x1c,
+    SC_X         = 0x2d
+};
+
 int keyboard_requested_quit;
 
 int
@@ -21,23 +35,27 @@ keyboard_pending(void)
 }
 
 int
-keyboard_read_key(uint16_t *key)
+keyboard_read_key(uint16_t *key, uint8_t *flags)
 {
     if (!keyboard_pending()) {
         return 0;
     }
 
-    *key = _bios_keybrd(_KEYBRD_READ);
+    *key = _bios_keybrd(_NKEYBRD_READ);
+    *flags = (uint8_t)_bios_keybrd(_NKEYBRD_SHIFTSTATUS);
 
     return 1;
 }
 
 int
-keyboard_key_to_seq(uint16_t key, char *seq)
+keyboard_key_to_seq(uint16_t key, uint8_t flags, char *seq)
 {
+    uint8_t scan = key >> 8;
     uint8_t ascii = key & 0xff;
+    int shift = (flags & (MOD_LSHIFT | MOD_RSHIFT)) != 0;
+    int alt = (flags & MOD_ALT) != 0;
 
-    if (ascii == '$') {
+    if (scan == SC_X && ascii == 0 && alt && shift) {
         keyboard_requested_quit = 1;
         return 0;
     }

@@ -166,10 +166,11 @@ poll_keyboard(vt_term_st *vt_term)
 {
     char seq[KEYBOARD_SEQ_MAX];
     uint16_t key;
+    uint8_t flags;
     int n;
 
-    while (!keyboard_requested_quit && keyboard_read_key(&key)) {
-        n = keyboard_key_to_seq(key, seq);
+    while (!keyboard_requested_quit && keyboard_read_key(&key, &flags)) {
+        n = keyboard_key_to_seq(key, flags, seq);
 
         if (n > 0) {
             vt_tty_write(vt_term, seq, n);

@@ -33,7 +33,8 @@ void cpu_sti_hlt(void);
 #define _MAX_DIR 130
 #define _MAX_PATH 144
 #define SIGBREAK 21
-#define _KEYBRD_READ 0x00
+#define _NKEYBRD_READ 0x10
+#define _NKEYBRD_SHIFTSTATUS 0x12
 
 #define MK_FP(seg, ofs) ((void far *)(uintptr_t)(((uint32_t)(seg) << 16) | (uint16_t)(ofs)))
 
@@ -110,8 +111,8 @@ const uint8_t far *font_find_glyph(int, vt_rune_t);
 extern int keyboard_requested_quit;
 
 int keyboard_pending(void);
-int keyboard_read_key(uint16_t *);
-int keyboard_key_to_seq(uint16_t, char *);
+int keyboard_read_key(uint16_t *, uint8_t *);
+int keyboard_key_to_seq(uint16_t, uint8_t, char *);
 
 /* rune.c */
 
