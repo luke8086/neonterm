@@ -60,6 +60,12 @@ typedef struct {
     uint8_t key;
 } keyboard_special_key_st;
 
+typedef struct {
+    uint8_t scan;
+    char normal;
+    char shifted;
+} keyboard_alt_key_st;
+
 static const keyboard_special_key_st keyboard_special_keys[] = {
     { 0x48, KEY_UP },     { 0x8d, KEY_UP },     { 0x98, KEY_UP },
     { 0x50, KEY_DOWN },   { 0x91, KEY_DOWN },   { 0xa0, KEY_DOWN },
@@ -73,6 +79,60 @@ static const keyboard_special_key_st keyboard_special_keys[] = {
     { 0x49, KEY_PGUP },   { 0x84, KEY_PGUP },   { 0x99, KEY_PGUP },
     { 0x51, KEY_PGDN },   { 0x76, KEY_PGDN },   { 0xa1, KEY_PGDN },
     { 0x0f, KEY_BACKTAB }
+};
+
+static const keyboard_alt_key_st keyboard_alt_keys[] = {
+    { 0x01, '\033', '\033' },
+    { 0x0e, '\177', '\177' },
+    { 0x10, 'q', 'Q' },
+    { 0x11, 'w', 'W' },
+    { 0x12, 'e', 'E' },
+    { 0x13, 'r', 'R' },
+    { 0x14, 't', 'T' },
+    { 0x15, 'y', 'Y' },
+    { 0x16, 'u', 'U' },
+    { 0x17, 'i', 'I' },
+    { 0x18, 'o', 'O' },
+    { 0x19, 'p', 'P' },
+    { 0x1a, '[', '{' },
+    { 0x1b, ']', '}' },
+    { 0x1c, '\r', '\r' },
+    { 0x1e, 'a', 'A' },
+    { 0x1f, 's', 'S' },
+    { 0x20, 'd', 'D' },
+    { 0x21, 'f', 'F' },
+    { 0x22, 'g', 'G' },
+    { 0x23, 'h', 'H' },
+    { 0x24, 'j', 'J' },
+    { 0x25, 'k', 'K' },
+    { 0x26, 'l', 'L' },
+    { 0x27, ';', ':' },
+    { 0x28, '\'', '"' },
+    { 0x29, '`', '~' },
+    { 0x2b, '\\', '|' },
+    { 0x2c, 'z', 'Z' },
+    { 0x2d, 'x', 'X' },
+    { 0x2e, 'c', 'C' },
+    { 0x2f, 'v', 'V' },
+    { 0x30, 'b', 'B' },
+    { 0x31, 'n', 'N' },
+    { 0x32, 'm', 'M' },
+    { 0x33, ',', '<' },
+    { 0x34, '.', '>' },
+    { 0x35, '/', '?' },
+    { 0x78, '1', '!' },
+    { 0x79, '2', '@' },
+    { 0x7a, '3', '#' },
+    { 0x7b, '4', '$' },
+    { 0x7c, '5', '%' },
+    { 0x7d, '6', '^' },
+    { 0x7e, '7', '&' },
+    { 0x7f, '8', '*' },
+    { 0x80, '9', '(' },
+    { 0x81, '0', ')' },
+    { 0x82, '-', '_' },
+    { 0x83, '=', '+' },
+    { 0xa5, '\t', '\t' }
 };
 
 int keyboard_requested_quit;
@@ -164,6 +224,35 @@ keyboard_special_key_seq(int key, int xterm_mod, unsigned int modes, char *seq)
     return 0;
 }
 
+static char
+keyboard_find_alt_key(uint8_t scan, int shifted)
+{
+    int i;
+
+    for (i = 0; i < COUNT_OF(keyboard_alt_keys); ++i) {
+        if (keyboard_alt_keys[i].scan == scan) {
+            return shifted
+                ? keyboard_alt_keys[i].shifted
+                : keyboard_alt_keys[i].normal;
+        }
+    }
+
+    return 0;
+}
+
+static int
+keyboard_alt_key_seq(char ch, int ctrl, char *seq)
+{
+    if (ctrl && ch >= '@' && ch <= '~') {
+        ch &= 0x1f;
+    }
+
+    seq[0] = '\033';
+    seq[1] = ch;
+
+    return 2;
+}
+
 int
 keyboard_key_to_seq(uint16_t key, uint8_t flags, unsigned int modes, char *seq)
 {
@@ -174,6 +263,7 @@ keyboard_key_to_seq(uint16_t key, uint8_t flags, unsigned int modes, char *seq)
     int alt = (flags & MOD_ALT) != 0;
     int xterm_mod = keyboard_xterm_mod(shift, alt, ctrl);
     int special;
+    char ch;
     int n;
 
     if (scan == SC_X && ascii == 0 && alt && shift) {
@@ -192,6 +282,10 @@ keyboard_key_to_seq(uint16_t key, uint8_t flags, unsigned int modes, char *seq)
     } else if ((ascii == 0 || ascii == 0xe0) && scan != 0) {
         if ((special = keyboard_find_special_key(scan)) != KEY_NONE) {
             return keyboard_special_key_seq(special, xterm_mod, modes, seq);
+        }
+
+        if ((ch = keyboard_find_alt_key(scan, shift))) {
+            return keyboard_alt_key_seq(ch, ctrl, seq);
         }
 
         return 0;
