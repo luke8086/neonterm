@@ -169,6 +169,8 @@ main(int argc, char *argv[])
     char buf[512];
     int buf_len = 0;
     int nread, nconsumed;
+    int needs_draw = 0;
+    size_t since_draw = 0;
     int key;
     char ch;
 
@@ -211,7 +213,14 @@ main(int argc, char *argv[])
             memmove(buf, buf + nconsumed, buf_len - nconsumed);
             buf_len -= nconsumed;
 
+            since_draw += nread;
+            needs_draw = 1;
+        }
+
+        if (needs_draw && (nread == 0 || since_draw >= 2048)) {
             draw(vt_term);
+            needs_draw = 0;
+            since_draw = 0;
         }
 
         key = keyboard_read();
@@ -225,7 +234,9 @@ main(int argc, char *argv[])
             vt_tty_write(vt_term, &ch, 1);
         }
 
-        util_idle();
+        if (!needs_draw) {
+            util_idle();
+        }
     }
 
     vga_deinit();
