@@ -24,6 +24,7 @@ enum {
     UART_LCR  = 3, /* Line Control */
     UART_MCR  = 4, /* Modem Control */
     UART_LSR  = 5, /* Line Status */
+    UART_SR   = 7, /* Scratch Register */
 };
 
 enum {
@@ -57,6 +58,24 @@ static inline uint8_t
 uart_inb(uint8_t reg)
 {
     return (uint8_t)inp(UART_BASE + reg);
+}
+
+static int
+uart_probe(void)
+{
+    uart_outb(UART_SR, 0xAA);
+
+    if (uart_inb(UART_SR) != 0xAA) {
+        return 0;
+    }
+
+    uart_outb(UART_SR, 0x55);
+
+    if (uart_inb(UART_SR) != 0x55) {
+        return 0;
+    }
+
+    return 1;
 }
 
 static int
@@ -150,6 +169,10 @@ uart_deinit(void)
 void
 uart_init(void)
 {
+    if (!uart_probe()) {
+        util_abort("No serial port found at COM1\n");
+    }
+
     uart_outb(UART_IER, 0x00);
 
     uart_saved_isr = _dos_getvect(PIC1_OFFSET + UART_IRQ);
