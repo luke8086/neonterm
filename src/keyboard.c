@@ -24,7 +24,11 @@ enum {
     SC_TAB       = 0x0f,
     SC_ENTER     = 0x1c,
     SC_X         = 0x2d,
-    SC_SPACE     = 0x39
+    SC_KP_STAR   = 0x37,
+    SC_SPACE     = 0x39,
+    SC_KP_MINUS  = 0x4a,
+    SC_KP_PLUS   = 0x4e,
+    SC_E0        = 0xe0  /* Extended key, identified by ASCII code */
 };
 
 enum {
@@ -253,6 +257,36 @@ keyboard_alt_key_seq(char ch, int ctrl, char *seq)
     return 2;
 }
 
+static int
+keyboard_keypad_key_to_seq(uint16_t key, unsigned int modes, char *seq)
+{
+    uint8_t scan = key >> 8;
+    uint8_t ascii = key & 0xff;
+    char final = 0;
+
+    if (!(modes & VT_MODE_APPKEYPAD)) {
+        return 0;
+    }
+
+    if (scan == SC_E0 && ascii == '\r') {
+        final = 'M';
+    } else if (scan == SC_E0 && ascii == '/') {
+        final = 'o';
+    } else if (scan == SC_KP_STAR && ascii == '*') {
+        final = 'j';
+    } else if (scan == SC_KP_MINUS && ascii == '-') {
+        final = 'm';
+    } else if (scan == SC_KP_PLUS && ascii == '+') {
+        final = 'k';
+    }
+
+    if (!final) {
+        return 0;
+    }
+
+    return sprintf(seq, "\033O%c", final);
+}
+
 int
 keyboard_key_to_seq(uint16_t key, uint8_t flags, unsigned int modes, char *seq)
 {
@@ -274,6 +308,10 @@ keyboard_key_to_seq(uint16_t key, uint8_t flags, unsigned int modes, char *seq)
     /* Ctrl+Break leaves an empty keystroke in the buffer */
     if (key == 0) {
         return 0;
+    }
+
+    if ((n = keyboard_keypad_key_to_seq(key, modes, seq))) {
+        return n;
     }
 
     if ((scan == SC_2 && ascii == 0) || (scan == SC_SPACE && ctrl)) {
