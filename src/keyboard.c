@@ -199,7 +199,7 @@ keyboard_find_special_key(uint8_t scan)
 }
 
 static int
-keyboard_special_key_seq(int key, int xterm_mod, unsigned int modes, char *seq)
+keyboard_special_key_to_seq(int key, int xterm_mod, unsigned int modes, char *seq)
 {
     static const char params[][3] = {
         "", "A", "B", "C", "D", "H", "F", "E", "2", "3", "5", "6", "Z",
@@ -245,7 +245,7 @@ keyboard_find_alt_key(uint8_t scan, int shifted)
 }
 
 static int
-keyboard_alt_key_seq(char ch, int ctrl, char *seq)
+keyboard_alt_key_to_seq(char ch, int ctrl, char *seq)
 {
     if (ctrl && ch >= '@' && ch <= '~') {
         ch &= 0x1f;
@@ -319,11 +319,11 @@ keyboard_key_to_seq(uint16_t key, uint8_t flags, unsigned int modes, char *seq)
         ascii = 0;
     } else if ((ascii == 0 || ascii == 0xe0) && scan != 0) {
         if ((special = keyboard_find_special_key(scan)) != KEY_NONE) {
-            return keyboard_special_key_seq(special, xterm_mod, modes, seq);
+            return keyboard_special_key_to_seq(special, xterm_mod, modes, seq);
         }
 
         if ((ch = keyboard_find_alt_key(scan, shift))) {
-            return keyboard_alt_key_seq(ch, ctrl, seq);
+            return keyboard_alt_key_to_seq(ch, ctrl, seq);
         }
 
         return 0;
