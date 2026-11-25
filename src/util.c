@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "./common.h"
 
@@ -57,7 +58,9 @@ util_debug(const char *fmt, ...)
     vfprintf(f, fmt, ap);
     va_end(ap);
 
-    fflush(f);
+    if (fmt[0] != '\0' && fmt[strlen(fmt) - 1] == '\n') {
+        fflush(f);
+    }
 }
 
 void
