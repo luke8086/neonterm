@@ -9,6 +9,8 @@
 
 #include "./common.h"
 
+int keyboard_requested_quit;
+
 int
 keyboard_pending(void)
 {
@@ -19,16 +21,32 @@ keyboard_pending(void)
 }
 
 int
-keyboard_read(void)
+keyboard_read_key(uint16_t *key)
 {
-    union REGS r;
-
     if (!keyboard_pending()) {
-        return -1;
+        return 0;
     }
 
-    r.h.ah = 0x00;
-    int86(0x16, &r, &r);
+    *key = _bios_keybrd(_KEYBRD_READ);
 
-    return r.h.al;
+    return 1;
+}
+
+int
+keyboard_key_to_seq(uint16_t key, char *seq)
+{
+    uint8_t ascii = key & 0xff;
+
+    if (ascii == '$') {
+        keyboard_requested_quit = 1;
+        return 0;
+    }
+
+    if ((ascii < 0x20 || ascii >= 0x7f) && ascii != '\r') {
+        return 0;
+    }
+
+    seq[0] = (char)ascii;
+
+    return 1;
 }

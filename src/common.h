@@ -14,6 +14,7 @@
 
 #ifdef __DOS__
 
+#include <bios.h>
 #include <conio.h>
 #include <dos.h>
 #include <i86.h>
@@ -32,6 +33,7 @@ void cpu_sti_hlt(void);
 #define _MAX_DIR 130
 #define _MAX_PATH 144
 #define SIGBREAK 21
+#define _KEYBRD_READ 0x00
 
 #define MK_FP(seg, ofs) ((void far *)(uintptr_t)(((uint32_t)(seg) << 16) | (uint16_t)(ofs)))
 
@@ -52,6 +54,7 @@ union REGS {
 typedef void (interrupt far *nt_isr_t)(void);
 
 int int86(int, union REGS *, union REGS *);
+unsigned short _bios_keybrd(unsigned);
 unsigned int inp(unsigned int);
 unsigned int outp(unsigned int, unsigned int);
 void _disable(void);
@@ -102,8 +105,13 @@ const uint8_t far *font_find_glyph(int, vt_rune_t);
 
 /* keyboard.c */
 
+#define KEYBOARD_SEQ_MAX 16
+
+extern int keyboard_requested_quit;
+
 int keyboard_pending(void);
-int keyboard_read(void);
+int keyboard_read_key(uint16_t *);
+int keyboard_key_to_seq(uint16_t, char *);
 
 /* rune.c */
 

@@ -161,6 +161,22 @@ draw(vt_term_st *vt_term)
     }
 }
 
+static void
+poll_keyboard(vt_term_st *vt_term)
+{
+    char seq[KEYBOARD_SEQ_MAX];
+    uint16_t key;
+    int n;
+
+    while (!keyboard_requested_quit && keyboard_read_key(&key)) {
+        n = keyboard_key_to_seq(key, seq);
+
+        if (n > 0) {
+            vt_tty_write(vt_term, seq, n);
+        }
+    }
+}
+
 int
 main(int argc, char *argv[])
 {
@@ -171,8 +187,6 @@ main(int argc, char *argv[])
     int nread, nconsumed;
     int needs_draw = 0;
     size_t since_draw = 0;
-    int key;
-    char ch;
 
     (void)argc;
 
@@ -223,15 +237,10 @@ main(int argc, char *argv[])
             since_draw = 0;
         }
 
-        key = keyboard_read();
+        poll_keyboard(vt_term);
 
-        if (key == '$') {
+        if (keyboard_requested_quit) {
             break;
-        }
-
-        if ((key >= 0x20 && key < 0x7f) || key == '\r') {
-            ch = (char)key;
-            vt_tty_write(vt_term, &ch, 1);
         }
 
         if (!needs_draw) {
