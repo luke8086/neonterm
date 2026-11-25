@@ -170,7 +170,7 @@ poll_keyboard(vt_term_st *vt_term)
     int n;
 
     while (!keyboard_requested_quit && keyboard_read_key(&key, &flags)) {
-        n = keyboard_key_to_seq(key, flags, seq);
+        n = keyboard_key_to_seq(key, flags, term_modes, seq);
 
         if (n > 0) {
             vt_tty_write(vt_term, seq, n);

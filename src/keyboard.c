@@ -6,6 +6,7 @@
  */
 
 #include <stdint.h>
+#include <stdio.h>
 
 #include "./common.h"
 
@@ -24,6 +25,54 @@ enum {
     SC_ENTER     = 0x1c,
     SC_X         = 0x2d,
     SC_SPACE     = 0x39
+};
+
+enum {
+    KEY_NONE,
+    KEY_UP,
+    KEY_DOWN,
+    KEY_RIGHT,
+    KEY_LEFT,
+    KEY_HOME,
+    KEY_END,
+    KEY_BEGIN,
+    KEY_INSERT,
+    KEY_DELETE,
+    KEY_PGUP,
+    KEY_PGDN,
+    KEY_BACKTAB,
+    KEY_F1,
+    KEY_F2,
+    KEY_F3,
+    KEY_F4,
+    KEY_F5,
+    KEY_F6,
+    KEY_F7,
+    KEY_F8,
+    KEY_F9,
+    KEY_F10,
+    KEY_F11,
+    KEY_F12
+};
+
+typedef struct {
+    uint8_t scan;
+    uint8_t key;
+} keyboard_special_key_st;
+
+static const keyboard_special_key_st keyboard_special_keys[] = {
+    { 0x48, KEY_UP },     { 0x8d, KEY_UP },     { 0x98, KEY_UP },
+    { 0x50, KEY_DOWN },   { 0x91, KEY_DOWN },   { 0xa0, KEY_DOWN },
+    { 0x4d, KEY_RIGHT },  { 0x74, KEY_RIGHT },  { 0x9d, KEY_RIGHT },
+    { 0x4b, KEY_LEFT },   { 0x73, KEY_LEFT },   { 0x9b, KEY_LEFT },
+    { 0x47, KEY_HOME },   { 0x77, KEY_HOME },   { 0x97, KEY_HOME },
+    { 0x4f, KEY_END },    { 0x75, KEY_END },    { 0x9f, KEY_END },
+    { 0x4c, KEY_BEGIN },  { 0x8f, KEY_BEGIN },
+    { 0x52, KEY_INSERT }, { 0x92, KEY_INSERT }, { 0xa2, KEY_INSERT },
+    { 0x53, KEY_DELETE }, { 0x93, KEY_DELETE }, { 0xa3, KEY_DELETE },
+    { 0x49, KEY_PGUP },   { 0x84, KEY_PGUP },   { 0x99, KEY_PGUP },
+    { 0x51, KEY_PGDN },   { 0x76, KEY_PGDN },   { 0xa1, KEY_PGDN },
+    { 0x0f, KEY_BACKTAB }
 };
 
 int keyboard_requested_quit;
@@ -50,14 +99,81 @@ keyboard_read_key(uint16_t *key, uint8_t *flags)
     return 1;
 }
 
+static int
+keyboard_xterm_mod(int shift, int alt, int ctrl)
+{
+    return 1 + shift + alt * 2 + ctrl * 4;
+}
+
+static int
+keyboard_find_special_key(uint8_t scan)
+{
+    int i;
+
+    /* F1-F10 without modifiers */
+    if (scan >= 0x3b && scan <= 0x44) {
+        return KEY_F1 + (scan - 0x3b);
+    }
+
+    /* F1-F10 with modifiers, in blocks of 10 for every modifier */
+    if (scan >= 0x54 && scan <= 0x71) {
+        return KEY_F1 + (scan - 0x54) % 10;
+    }
+
+    /* F11-F12 with and without modifiers */
+    if (scan >= 0x85 && scan <= 0x8c) {
+        return KEY_F11 + (scan - 0x85) % 2;
+    }
+
+    for (i = 0; i < COUNT_OF(keyboard_special_keys); ++i) {
+        if (keyboard_special_keys[i].scan == scan) {
+            return keyboard_special_keys[i].key;
+        }
+    }
+
+    return KEY_NONE;
+}
+
+static int
+keyboard_special_seq(int key, int xterm_mod, unsigned int modes, char *seq)
+{
+    static const char params[][3] = {
+        "", "A", "B", "C", "D", "H", "F", "E", "2", "3", "5", "6", "Z",
+        "P", "Q", "R", "S", "15", "17", "18", "19", "20", "21", "23", "24"
+    };
+
+    const char *param = params[key];
+
+    if (key == KEY_BACKTAB) {
+        return sprintf(seq, "\033[%s", param);
+    }
+
+    if ((key >= KEY_UP && key <= KEY_BEGIN) || (key >= KEY_F1 && key <= KEY_F4)) {
+        return (xterm_mod > 1)
+            ? sprintf(seq, "\033[1;%d%s", xterm_mod, param)
+            : sprintf(seq, "\033%c%s",
+                (key >= KEY_F1 || (modes & VT_MODE_APPCURSOR)) ? 'O' : '[', param);
+    }
+
+    if ((key >= KEY_INSERT && key <= KEY_PGDN) || (key >= KEY_F5 && key <= KEY_F12)) {
+        return (xterm_mod > 1)
+            ? sprintf(seq, "\033[%s;%d~", param, xterm_mod)
+            : sprintf(seq, "\033[%s~", param);
+    }
+
+    return 0;
+}
+
 int
-keyboard_key_to_seq(uint16_t key, uint8_t flags, char *seq)
+keyboard_key_to_seq(uint16_t key, uint8_t flags, unsigned int modes, char *seq)
 {
     uint8_t scan = key >> 8;
     uint8_t ascii = key & 0xff;
     int shift = (flags & (MOD_LSHIFT | MOD_RSHIFT)) != 0;
     int ctrl = (flags & MOD_CTRL) != 0;
     int alt = (flags & MOD_ALT) != 0;
+    int xterm_mod = keyboard_xterm_mod(shift, alt, ctrl);
+    int special;
     int n;
 
     if (scan == SC_X && ascii == 0 && alt && shift) {
@@ -70,11 +186,16 @@ keyboard_key_to_seq(uint16_t key, uint8_t flags, char *seq)
         return 0;
     }
 
-    /* Ctrl+2, Ctrl+@ and Ctrl+Space send NUL, like xterm */
     if ((scan == SC_2 && ascii == 0) || (scan == SC_SPACE && ctrl)) {
+        /* Ctrl+2, Ctrl+@ and Ctrl+Space send NUL, like xterm */
         ascii = 0;
     } else if ((ascii == 0 || ascii == 0xe0) && scan != 0) {
-        /* Keys without an ASCII code, or grey keys reported with 0xE0 */
+        special = keyboard_find_special_key(scan);
+
+        if (special != KEY_NONE) {
+            return keyboard_special_seq(special, xterm_mod, modes, seq);
+        }
+
         return 0;
     }
 

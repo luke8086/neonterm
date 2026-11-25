@@ -112,7 +112,7 @@ extern int keyboard_requested_quit;
 
 int keyboard_pending(void);
 int keyboard_read_key(uint16_t *, uint8_t *);
-int keyboard_key_to_seq(uint16_t, uint8_t, char *);
+int keyboard_key_to_seq(uint16_t, uint8_t, unsigned int, char *);
 
 /* rune.c */
 
