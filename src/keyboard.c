@@ -135,7 +135,7 @@ keyboard_find_special_key(uint8_t scan)
 }
 
 static int
-keyboard_special_seq(int key, int xterm_mod, unsigned int modes, char *seq)
+keyboard_special_key_seq(int key, int xterm_mod, unsigned int modes, char *seq)
 {
     static const char params[][3] = {
         "", "A", "B", "C", "D", "H", "F", "E", "2", "3", "5", "6", "Z",
@@ -190,10 +190,8 @@ keyboard_key_to_seq(uint16_t key, uint8_t flags, unsigned int modes, char *seq)
         /* Ctrl+2, Ctrl+@ and Ctrl+Space send NUL, like xterm */
         ascii = 0;
     } else if ((ascii == 0 || ascii == 0xe0) && scan != 0) {
-        special = keyboard_find_special_key(scan);
-
-        if (special != KEY_NONE) {
-            return keyboard_special_seq(special, xterm_mod, modes, seq);
+        if ((special = keyboard_find_special_key(scan)) != KEY_NONE) {
+            return keyboard_special_key_seq(special, xterm_mod, modes, seq);
         }
 
         return 0;
