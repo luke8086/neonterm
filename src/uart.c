@@ -20,6 +20,7 @@ enum {
     UART_DLL  = 0, /* Divisor Latch LSB (DLAB=1) */
     UART_IER  = 1, /* Interrupt Enable (DLAB=0) */
     UART_DLM  = 1, /* Divisor Latch MSB (DLAB=1) */
+    UART_IIR  = 2, /* Interrupt Identification (read) */
     UART_FCR  = 2, /* FIFO Control (write) */
     UART_LCR  = 3, /* Line Control */
     UART_MCR  = 4, /* Modem Control */
@@ -166,6 +167,18 @@ uart_deinit(void)
     _dos_setvect(PIC1_OFFSET + UART_IRQ, uart_saved_isr);
 }
 
+static void
+uart_set_fifo(void)
+{
+    /* Clear and enable FIFO, set 8-byte trigger */
+    uart_outb(UART_FCR, 0x87);
+
+    /* Confirm that it's both enabled and usable, otherwise turn it off */
+    if ((uart_inb(UART_IIR) & 0xC0) != 0xC0) {
+        uart_outb(UART_FCR, 0x00);
+    }
+}
+
 void
 uart_init(void)
 {
@@ -178,7 +191,7 @@ uart_init(void)
     uart_saved_isr = _dos_getvect(PIC1_OFFSET + UART_IRQ);
     _dos_setvect(PIC1_OFFSET + UART_IRQ, uart_handle_intr);
 
-    uart_outb(UART_FCR, 0x00);
+    uart_set_fifo();
 
     uart_set_baud_rate(config.uart_baud_rate);
     uart_outb(UART_LCR, 0x03); /* 8N1 */
