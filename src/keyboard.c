@@ -18,9 +18,12 @@ enum {
 
 enum {
     SC_ESC       = 0x01,
+    SC_2         = 0x03,
+    SC_BACKSPACE = 0x0e,
     SC_TAB       = 0x0f,
     SC_ENTER     = 0x1c,
-    SC_X         = 0x2d
+    SC_X         = 0x2d,
+    SC_SPACE     = 0x39
 };
 
 int keyboard_requested_quit;
@@ -53,18 +56,44 @@ keyboard_key_to_seq(uint16_t key, uint8_t flags, char *seq)
     uint8_t scan = key >> 8;
     uint8_t ascii = key & 0xff;
     int shift = (flags & (MOD_LSHIFT | MOD_RSHIFT)) != 0;
+    int ctrl = (flags & MOD_CTRL) != 0;
     int alt = (flags & MOD_ALT) != 0;
+    int n;
 
     if (scan == SC_X && ascii == 0 && alt && shift) {
         keyboard_requested_quit = 1;
         return 0;
     }
 
-    if ((ascii < 0x20 || ascii >= 0x7f) && ascii != '\r') {
+    /* Ctrl+Break leaves an empty keystroke in the buffer */
+    if (key == 0) {
         return 0;
     }
 
-    seq[0] = (char)ascii;
+    /* Ctrl+2, Ctrl+@ and Ctrl+Space send NUL, like xterm */
+    if ((scan == SC_2 && ascii == 0) || (scan == SC_SPACE && ctrl)) {
+        ascii = 0;
+    } else if ((ascii == 0 || ascii == 0xe0) && scan != 0) {
+        /* Keys without an ASCII code, or grey keys reported with 0xE0 */
+        return 0;
+    }
 
-    return 1;
+    if (ascii >= 0x80) {
+        return 0;
+    }
+
+    /* Backspace sends DEL, Ctrl+Backspace sends BS, like xterm */
+    if (scan == SC_BACKSPACE) {
+        ascii = (ascii == 0x08) ? 0x7f : 0x08;
+    }
+
+    n = 0;
+
+    if (alt) {
+        seq[n++] = '\033';
+    }
+
+    seq[n++] = (char)ascii;
+
+    return n;
 }
