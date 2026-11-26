@@ -25,6 +25,7 @@ enum {
     UART_LCR  = 3, /* Line Control */
     UART_MCR  = 4, /* Modem Control */
     UART_LSR  = 5, /* Line Status */
+    UART_MSR  = 6, /* Modem Status */
     UART_SR   = 7, /* Scratch Register */
 };
 
@@ -101,6 +102,41 @@ uart_flush_data(void)
     }
 }
 
+static int
+uart_thr_empty(void)
+{
+    return uart_inb(UART_LSR) & 0x20;
+}
+
+static int
+uart_cts_set(void)
+{
+    return uart_inb(UART_MSR) & 0x10;
+}
+
+static int
+uart_can_write_data(void)
+{
+    return uart_thr_empty() && uart_cts_set();
+}
+
+static int
+uart_write_data(uint8_t data)
+{
+    const int max_ticks = 18; /* 1s */
+    uint16_t start = bios_get_ticks();
+
+    while (!uart_can_write_data()) {
+        if ((uint16_t)(bios_get_ticks() - start) > max_ticks) {
+            return 0;
+        }
+    }
+
+    uart_outb(UART_THR, data);
+
+    return 1;
+}
+
 static void
 uart_handle_data(uint8_t data)
 {
@@ -111,22 +147,6 @@ uart_handle_data(uint8_t data)
         uart_buf[uart_buf_head] = data;
         uart_buf_head = uart_buf_next_head;
     }
-}
-
-static uint8_t
-uart_can_write_data(void)
-{
-    return uart_inb(UART_LSR) & 0x20;
-}
-
-static void
-uart_write_data(uint8_t data)
-{
-    while (!uart_can_write_data()) {
-        /* Wait for the transmitter */
-    }
-
-    uart_outb(UART_THR, data);
 }
 
 static void interrupt far
@@ -231,6 +251,10 @@ uart_write(const char *s, size_t n)
     size_t i;
 
     for (i = 0; i < n; ++i) {
-        uart_write_data((uint8_t)s[i]);
+        if (!uart_write_data((uint8_t)s[i])) {
+            util_debug("uart: send timed out, dropped %u bytes\n",
+                (unsigned int)(n - i));
+            return;
+        }
     }
 }

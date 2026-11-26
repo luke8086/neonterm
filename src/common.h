@@ -71,6 +71,10 @@ void cpu_sti_hlt(void);
 
 #endif
 
+/* bios.c */
+
+uint16_t bios_get_ticks(void);
+
 /* colors.c */
 
 extern const uint8_t colors_table[256];
