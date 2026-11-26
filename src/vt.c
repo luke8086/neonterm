@@ -94,8 +94,7 @@ typedef struct {
 /* ESC type [[ [<priv>] <arg> [;]] <mode>] ESC '\' */
 typedef struct {
     char type;             /* ESC type ... */
-    char *buf;             /* allocated raw string */
-    size_t siz;            /* allocation size */
+    char buf[STR_BUF_SIZ]; /* raw string */
     size_t len;            /* raw string length */
 } str_seq_st;
 
@@ -125,7 +124,6 @@ struct vt_term_st {
 };
 
 static void *xmalloc(vt_term_st *, size_t);
-static void *xrealloc(vt_term_st *, void *, size_t);
 
 static void csidump(vt_term_st *);
 static void csihandle(vt_term_st *);
@@ -204,18 +202,6 @@ xmalloc(vt_term_st *term, size_t len)
 
     if (!p) {
         term->config.abort("malloc: %s\n", strerror(errno));
-    }
-
-    return p;
-}
-
-static void *
-xrealloc(vt_term_st *term, void *p, size_t len)
-{
-    p = realloc(p, len);
-
-    if (!p) {
-        term->config.abort("realloc: %s\n", strerror(errno));
     }
 
     return p;
@@ -1178,8 +1164,6 @@ static void
 strreset(vt_term_st *term)
 {
     term->str.type = 0;
-    term->str.buf = xrealloc(term, term->str.buf, STR_BUF_SIZ);
-    term->str.siz = STR_BUF_SIZ;
     term->str.len = 0;
 }
 
@@ -1406,24 +1390,8 @@ tputc(vt_term_st *term, vt_rune_t u)
             goto check_control_code;
         }
 
-        if (term->str.len+len >= term->str.siz) {
-            /*
-             * Here is a bug in terminals. If the user never sends
-             * some code to stop the str or esc command, then st
-             * will stop responding. But this is better than
-             * silently failing with unknown characters. At least
-             * then users will report back.
-             *
-             * In the case users ever get fixed, here is the code:
-             */
-            /*
-             * term->esc = 0;
-             * strhandle(term);
-             */
-            if (term->str.siz > (SIZE_MAX - UTF_SIZ) / 2)
-                return;
-            term->str.siz *= 2;
-            term->str.buf = xrealloc(term, term->str.buf, term->str.siz);
+        if (term->str.len+len >= sizeof(term->str.buf)) {
+            return;
         }
 
         memmove(&term->str.buf[term->str.len], c, len);
