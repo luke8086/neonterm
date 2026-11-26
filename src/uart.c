@@ -38,11 +38,15 @@ enum {
 
 enum {
     UART_BUF_SIZE = 4096,
+    UART_BUF_HIGH = UART_BUF_SIZE * 3 / 4,
+    UART_BUF_LOW  = UART_BUF_SIZE * 1 / 4,
 };
 
 static volatile uint8_t uart_buf[UART_BUF_SIZE];
 static volatile uint16_t uart_buf_head;
 static volatile uint16_t uart_buf_tail;
+
+static volatile uint8_t uart_rts_set;
 
 static uint8_t uart_saved_pic_mask;
 static void (interrupt far *uart_saved_isr)(void);
@@ -114,6 +118,23 @@ uart_cts_set(void)
     return uart_inb(UART_MSR) & 0x10;
 }
 
+static void
+uart_set_mcr(int rts)
+{
+    /* DTR + OUT2, and RTS if requested */
+    uart_outb(UART_MCR, rts ? 0x0B : 0x09);
+    uart_rts_set = rts;
+}
+
+static uint16_t
+uart_buf_used(void)
+{
+    uint16_t head = uart_buf_head;
+    uint16_t tail = uart_buf_tail;
+
+    return (head >= tail) ? head - tail : UART_BUF_SIZE - tail + head;
+}
+
 static int
 uart_can_write_data(void)
 {
@@ -157,6 +178,10 @@ uart_handle_intr(void)
     while (uart_has_data()) {
         data = uart_read_data();
         uart_handle_data(data);
+    }
+
+    if (uart_rts_set && uart_buf_used() > UART_BUF_HIGH) {
+        uart_set_mcr(0);
     }
 
     outp(PIC1_CMD, PIC_EOI);
@@ -215,7 +240,7 @@ uart_init(void)
 
     uart_set_baud_rate(config.uart_baud_rate);
     uart_outb(UART_LCR, 0x03); /* 8N1 */
-    uart_outb(UART_MCR, 0x0B); /* DTR + RTS + OUT2 */
+    uart_set_mcr(1);
 
     uart_flush_data();
     uart_outb(UART_IER, 0x01);
@@ -240,6 +265,10 @@ uart_read(char *buf, int n)
     while (i < n && uart_buf_tail != uart_buf_head) {
         buf[i++] = (char)uart_buf[uart_buf_tail];
         uart_buf_tail = (uart_buf_tail + 1) % UART_BUF_SIZE;
+    }
+
+    if (!uart_rts_set && uart_buf_used() < UART_BUF_LOW) {
+        uart_set_mcr(1);
     }
 
     return i;
