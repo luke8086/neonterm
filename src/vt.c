@@ -98,6 +98,13 @@ typedef struct {
     size_t len;            /* raw string length */
 } str_seq_st;
 
+/* A scroll to be done by directly moving pixels */
+typedef struct {
+    int top;
+    int bot;
+    int n; /* up if positive, down if negative */
+} scroll_st;
+
 /* Internal representation of the screen */
 struct vt_term_st {
     int row;                /* nb row */
@@ -105,6 +112,7 @@ struct vt_term_st {
     vt_cell_st **line;      /* screen */
     vt_cell_st **alt;       /* alternate screen */
     int *dirty;             /* dirtyness of lines */
+    scroll_st scroll;       /* scroll since the last draw, if n != 0 */
     cursor_st c;            /* cursor */
     int ocx;                /* old cursor col */
     int ocy;                /* old cursor row */
@@ -151,6 +159,7 @@ static void tscrolldown(vt_term_st *, int, int);
 static void tsetattr(vt_term_st *, const int *, int);
 static void tsetchar(vt_term_st *, vt_rune_t, const vt_cell_st *, int, int);
 static void tsetdirt(vt_term_st *, int, int);
+static int trecordscroll(vt_term_st *, int, int);
 static void tsetscroll(vt_term_st *, int, int);
 static void tswapscreen(vt_term_st *);
 static void tsetmode(vt_term_st *, int, int, const int *, int);
@@ -321,6 +330,33 @@ static void
 tfulldirt(vt_term_st *term)
 {
     tsetdirt(term, 0, term->row-1);
+    term->scroll.n = 0;
+}
+
+static int
+trecordscroll(vt_term_st *term, int orig, int n)
+{
+    scroll_st *s = &term->scroll;
+    int height = term->bot - orig + 1;
+
+    if (s->n == 0) {
+        term->dirty[term->ocy] = 1;
+
+        s->top = orig;
+        s->bot = term->bot;
+        s->n = n;
+
+        return 1;
+    }
+
+    if (s->top == orig && s->bot == term->bot && (s->n > 0) == (n > 0)) {
+        s->n += n;
+        LIMIT(s->n, -height, height);
+
+        return 1;
+    }
+
+    return 0;
 }
 
 static void
@@ -411,36 +447,52 @@ tswapscreen(vt_term_st *term)
 static void
 tscrolldown(vt_term_st *term, int orig, int n)
 {
-    int i;
+    int i, moved, tempdirty;
     vt_cell_st *temp;
 
     LIMIT(n, 0, term->bot-orig+1);
 
-    tsetdirt(term, orig, term->bot-n);
+    moved = trecordscroll(term, orig, -n);
+    if (!moved) {
+        tsetdirt(term, orig, term->bot-n);
+    }
     tclearregion(term, 0, term->bot-n+1, term->col-1, term->bot);
 
     for (i = term->bot; i >= orig+n; i--) {
         temp = term->line[i];
         term->line[i] = term->line[i-n];
         term->line[i-n] = temp;
+        if (moved) {
+            tempdirty = term->dirty[i];
+            term->dirty[i] = term->dirty[i-n];
+            term->dirty[i-n] = tempdirty;
+        }
     }
 }
 
 static void
 tscrollup(vt_term_st *term, int orig, int n)
 {
-    int i;
+    int i, moved, tempdirty;
     vt_cell_st *temp;
 
     LIMIT(n, 0, term->bot-orig+1);
 
+    moved = trecordscroll(term, orig, n);
     tclearregion(term, 0, orig, term->col-1, orig+n-1);
-    tsetdirt(term, orig+n, term->bot);
+    if (!moved) {
+        tsetdirt(term, orig+n, term->bot);
+    }
 
     for (i = orig; i <= term->bot-n; i++) {
         temp = term->line[i];
         term->line[i] = term->line[i+n];
         term->line[i+n] = temp;
+        if (moved) {
+            tempdirty = term->dirty[i];
+            term->dirty[i] = term->dirty[i+n];
+            term->dirty[i+n] = tempdirty;
+        }
     }
 }
 
@@ -1522,6 +1574,7 @@ void
 vt_draw(vt_term_st *term)
 {
     int cx = term->c.x;
+    scroll_st *s = &term->scroll;
 
     if (!term->config.start_draw())
         return;
@@ -1533,6 +1586,11 @@ vt_draw(vt_term_st *term)
         term->ocx--;
     if (cx > 0 && (term->line[term->c.y][cx].mode & VT_ATTR_WDUMMY))
         cx--;
+
+    if (s->n != 0 && abs(s->n) <= s->bot - s->top) {
+        term->config.scroll(s->top, s->bot, s->n);
+    }
+    s->n = 0;
 
     drawregion(term, 0, 0, term->col, term->row);
     term->config.draw_cursor(cx, term->c.y, term->line[term->c.y][cx],

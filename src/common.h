@@ -25,6 +25,27 @@
 void cpu_sti_hlt(void);
 #pragma aux cpu_sti_hlt = "sti" "hlt" modify exact [];
 
+void cpu_movsb_fwd(void far *, const void far *, uint16_t);
+#pragma aux cpu_movsb_fwd = \
+    "push ds" \
+    "mov ds, dx" \
+    "cld" \
+    "rep movsb" \
+    "pop ds" \
+    parm [es di] [dx si] [cx] \
+    modify exact [di si cx];
+
+void cpu_movsb_bwd(void far *, const void far *, uint16_t);
+#pragma aux cpu_movsb_bwd = \
+    "push ds" \
+    "mov ds, dx" \
+    "std" \
+    "rep movsb" \
+    "cld" \
+    "pop ds" \
+    parm [es di] [dx si] [cx] \
+    modify exact [di si cx];
+
 #else
 
 #define far
@@ -68,6 +89,8 @@ int strnicmp(const char *, const char *, size_t);
 void _splitpath(const char *, char *, char *, char *, char *);
 void _makepath(char *, const char *, const char *, const char *, const char *);
 void cpu_sti_hlt(void);
+void cpu_movsb_fwd(void far *, const void far *, uint16_t);
+void cpu_movsb_bwd(void far *, const void far *, uint16_t);
 
 #endif
 
@@ -147,5 +170,6 @@ void vga_init(void);
 void vga_deinit(void);
 void vga_set_color(uint8_t, uint8_t, uint8_t, uint8_t);
 void vga_draw_glyph(int, int, int, const uint8_t far *, uint8_t, uint8_t, int);
+void vga_move_rows(int, int, int);
 
 #endif /* _COMMON_H_ */

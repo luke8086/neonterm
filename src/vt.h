@@ -64,6 +64,7 @@ typedef struct {
     int (*set_cursor)(int);
     void (*set_mode)(int, unsigned int);
     int (*start_draw)(void);
+    void (*scroll)(int, int, int);
 } vt_config_st;
 
 typedef struct vt_term_st vt_term_st;

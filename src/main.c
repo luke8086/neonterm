@@ -116,6 +116,18 @@ finish_draw(void)
 {
 }
 
+static void
+scroll(int top, int bot, int n)
+{
+    int rows = bot - top + 1;
+    int dst = (n > 0) ? top : top - n;
+    int src = (n > 0) ? top + n : top;
+
+    rows -= (n > 0) ? n : -n;
+
+    vga_move_rows(dst * FONT_HEIGHT, src * FONT_HEIGHT, rows * FONT_HEIGHT);
+}
+
 static int
 set_cursor(int cursor)
 {
@@ -214,6 +226,7 @@ main(int argc, char *argv[])
     vt_config.set_cursor = set_cursor;
     vt_config.set_mode = set_mode;
     vt_config.start_draw = start_draw;
+    vt_config.scroll = scroll;
 
     vt_term = vt_init(&vt_config);
     draw(vt_term);
