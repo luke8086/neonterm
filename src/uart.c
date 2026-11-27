@@ -170,19 +170,68 @@ uart_handle_data(uint8_t data)
     }
 }
 
-static void interrupt far
-uart_handle_intr(void)
+static void
+uart_process(void)
 {
-    uint8_t data;
+    uint8_t iir;
+    int i;
 
-    while (uart_has_data()) {
-        data = uart_read_data();
-        uart_handle_data(data);
+    for (i = 0; i < 16; ++i) {
+        iir = uart_inb(UART_IIR);
+
+        /* Nothing pending */
+        if (iir & 0x01) {
+            break;
+        }
+
+        switch (iir & 0x0E) {
+
+        /* Modem status */
+        case 0x00:
+            (void)uart_inb(UART_MSR);
+            break;
+
+        /* THR empty */
+        case 0x02:
+            break;
+
+        /* Received data available */
+        case 0x04:
+            while (uart_has_data()) {
+                uart_handle_data(uart_read_data());
+            }
+
+            break;
+
+        /* Receiver line status */
+        case 0x06:
+            (void)uart_inb(UART_LSR);
+            break;
+
+        /* Character timeout */
+        case 0x0C:
+            if (!uart_has_data()) {
+                (void)uart_read_data();
+                break;
+            }
+
+            while (uart_has_data()) {
+                uart_handle_data(uart_read_data());
+            }
+
+            break;
+        }
     }
 
     if (uart_rts_set && uart_buf_used() > UART_BUF_HIGH) {
         uart_set_mcr(0);
     }
+}
+
+static void interrupt far
+uart_handle_intr(void)
+{
+    uart_process();
 
     outp(PIC1_CMD, PIC_EOI);
 }
@@ -204,12 +253,16 @@ uart_set_baud_rate(uint32_t rate)
 static void
 uart_deinit(void)
 {
-    outp(PIC1_DATA, (inp(PIC1_DATA) & ~(1 << UART_IRQ)) | (uart_saved_pic_mask & (1 << UART_IRQ)));
-
     uart_outb(UART_IER, 0x00);
-    uart_outb(UART_MCR, 0x03); /* DTR + RTS */
 
+    _disable();
+
+    uart_process();
+    uart_outb(UART_MCR, 0x03); /* DTR + RTS */
+    outp(PIC1_DATA, (inp(PIC1_DATA) & ~(1 << UART_IRQ)) | (uart_saved_pic_mask & (1 << UART_IRQ)));
     _dos_setvect(PIC1_OFFSET + UART_IRQ, uart_saved_isr);
+
+    _enable();
 }
 
 static void
@@ -261,6 +314,13 @@ int
 uart_read(char *buf, int n)
 {
     int i = 0;
+
+    /* Process any pending UART events in case of a missed interrupt */
+    if (!(uart_inb(UART_IIR) & 0x01)) {
+        _disable();
+        uart_process();
+        _enable();
+    }
 
     while (i < n && uart_buf_tail != uart_buf_head) {
         buf[i++] = (char)uart_buf[uart_buf_tail];
