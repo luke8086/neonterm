@@ -47,6 +47,7 @@ static volatile uint16_t uart_buf_head;
 static volatile uint16_t uart_buf_tail;
 
 static volatile uint8_t uart_rts_set;
+static uint8_t uart_cts_available;
 
 static uint8_t uart_saved_pic_mask;
 static void (interrupt far *uart_saved_isr)(void);
@@ -138,7 +139,9 @@ uart_buf_used(void)
 static int
 uart_can_write_data(void)
 {
-    if (config.uart_flow == UART_FLOW_RTSCTS && !uart_cts_set()) {
+    if (uart_cts_set()) {
+        uart_cts_available = 1;
+    } else if (uart_cts_available) {
         return 0;
     }
 
@@ -153,6 +156,7 @@ uart_write_data(uint8_t data)
 
     while (!uart_can_write_data()) {
         if ((uint16_t)(bios_get_ticks() - start) > max_ticks) {
+            uart_cts_available = 0;
             return 0;
         }
     }
@@ -227,7 +231,7 @@ uart_process(void)
         }
     }
 
-    if (config.uart_flow == UART_FLOW_RTSCTS && uart_rts_set && uart_buf_used() > UART_BUF_HIGH) {
+    if (uart_rts_set && uart_buf_used() > UART_BUF_HIGH) {
         uart_set_mcr(0);
     }
 }

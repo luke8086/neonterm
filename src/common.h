@@ -107,7 +107,6 @@ void colors_get(const vt_cell_st *, unsigned int, uint8_t *, uint8_t *);
 
 typedef struct {
     uint32_t uart_baud_rate;
-    uint8_t uart_flow;
 
     uint8_t fg_color;
     uint8_t bg_color;
@@ -147,11 +146,6 @@ int keyboard_key_to_seq(uint16_t, uint8_t, unsigned int, char *);
 int rune_width(vt_rune_t);
 
 /* uart.c */
-
-enum {
-    UART_FLOW_NONE,
-    UART_FLOW_RTSCTS,
-};
 
 void uart_init(void);
 int uart_pending(void);
