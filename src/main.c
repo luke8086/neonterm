@@ -22,6 +22,12 @@ enum {
     CURSOR_UNDERLINE,
 };
 
+enum {
+    CELL_INVALID = 0xFFFF,
+};
+
+static vt_cell_st *cells;
+
 static unsigned int term_modes;
 static int term_needs_redraw;
 static int term_cursor_style = CURSOR_BLOCK;
@@ -81,6 +87,22 @@ draw_cell(int x, int y, const vt_cell_st *cell, int cursor_style)
     vga_draw_glyph(px, py, FONT_WIDTH, glyph, fg, bg, underline);
 }
 
+static int
+cell_equal(const vt_cell_st *a, const vt_cell_st *b)
+{
+    return a->u == b->u && a->mode == b->mode && a->fg == b->fg && a->bg == b->bg;
+}
+
+static void
+invalidate_cells(void)
+{
+    int i;
+
+    for (i = 0; i < TERM_ROWS * TERM_COLS; ++i) {
+        cells[i].mode = CELL_INVALID;
+    }
+}
+
 static void
 tty_write_raw(const char *s, size_t n)
 {
@@ -98,16 +120,27 @@ draw_cursor(int cx, int cy, vt_cell_st g, int ox, int oy, vt_cell_st og)
     int style = (term_modes & VT_MODE_HIDE) ? CURSOR_NONE : term_cursor_style;
 
     draw_cell(ox, oy, &og, CURSOR_NONE);
+    cells[oy * TERM_COLS + ox] = og;
+
     draw_cell(cx, cy, &g, style);
+    cells[cy * TERM_COLS + cx] = g;
+
+    if (style != CURSOR_NONE) {
+        cells[cy * TERM_COLS + cx].mode = CELL_INVALID;
+    }
 }
 
 static void
 draw_line(vt_cell_st *line, int x1, int y, int x2)
 {
+    vt_cell_st *shown = &cells[y * TERM_COLS];
     int x;
 
     for (x = x1; x < x2; ++x) {
-        draw_cell(x, y, &line[x], CURSOR_NONE);
+        if (!cell_equal(&line[x], &shown[x])) {
+            draw_cell(x, y, &line[x], CURSOR_NONE);
+            shown[x] = line[x];
+        }
     }
 }
 
@@ -126,6 +159,8 @@ scroll(int top, int bot, int n)
     rows -= (n > 0) ? n : -n;
 
     vga_move_rows(dst * FONT_HEIGHT, src * FONT_HEIGHT, rows * FONT_HEIGHT);
+    memmove(&cells[dst * TERM_COLS], &cells[src * TERM_COLS],
+        (size_t)rows * TERM_COLS * sizeof(*cells));
 }
 
 static int
@@ -167,6 +202,7 @@ draw(vt_term_st *vt_term)
 {
     if (term_needs_redraw) {
         term_needs_redraw = 0;
+        invalidate_cells();
         vt_redraw(vt_term);
     } else {
         vt_draw(vt_term);
@@ -211,6 +247,9 @@ main(int argc, char *argv[])
     config_load(argv[0]);
 
     uart_init();
+
+    cells = util_calloc(TERM_ROWS * TERM_COLS, sizeof(*cells));
+    invalidate_cells();
 
     memset(&vt_config, 0, sizeof(vt_config));
     vt_config.col = TERM_COLS;
