@@ -883,6 +883,16 @@ tsetmode(vt_term_st *term, int priv, int set, const int *args, int narg)
             case 25: /* DECTCEM -- Text Cursor Enable Mode */
                 term->config.set_mode(!set, VT_MODE_HIDE);
                 break;
+            case 9:    /* X10 mouse compatibility mode (IGNORED) */
+            case 1000: /* 1000: report button press (IGNORED) */
+            case 1001: /* 1001: mouse highlight mode (IGNORED) */
+            case 1002: /* 1002: report motion on button press (IGNORED) */
+            case 1003: /* 1003: enable all mouse motions (IGNORED) */
+            case 1004: /* 1004: send focus events to tty (IGNORED) */
+            case 1005: /* 1005: UTF-8 mouse mode (IGNORED) */
+            case 1006: /* 1006: extended reporting mode (IGNORED) */
+            case 1015: /* 1015: urxvt mangled mouse mode (IGNORED) */
+                break;
             case 1034: /* 1034: enable 8-bit mode for keyboard input (IGNORED) */
                 break;
             case 1049: /* swap screen & set/restore cursor as xterm */
@@ -902,6 +912,8 @@ tsetmode(vt_term_st *term, int priv, int set, const int *args, int narg)
                 /* FALLTHROUGH */
             case 1048: /* save/restore cursor (like DECSC/DECRC) */
                 tcursor(term, (set) ? CURSOR_SAVE : CURSOR_LOAD);
+                break;
+            case 2004: /* 2004: bracketed paste mode (IGNORED) */
                 break;
             default:
                 term->config.debug(
@@ -1171,9 +1183,30 @@ csireset(vt_term_st *term)
 static void
 strhandle(vt_term_st *term)
 {
+    int par;
+
     term->esc &= ~(ESC_STR_END|ESC_STR);
+    term->str.buf[term->str.len] = '\0';
+    par = atoi(term->str.buf);
 
     switch (term->str.type) {
+    case ']': /* OSC -- Operating System Command */
+        switch (par) {
+        case 0: /* icon name and window title (IGNORED) */
+        case 1: /* icon name (IGNORED) */
+        case 2: /* window title (IGNORED) */
+        case 52: /* manipulate selection data (IGNORED) */
+        case 10: /* set dynamic VT100 text foreground color (IGNORED) */
+        case 11: /* set dynamic VT100 text background color (IGNORED) */
+        case 12: /* set dynamic text cursor color (IGNORED) */
+        case 4: /* color set (IGNORED) */
+        case 104: /* color reset (IGNORED) */
+        case 110: /* reset dynamic VT100 text foreground color (IGNORED) */
+        case 111: /* reset dynamic VT100 text background color (IGNORED) */
+        case 112: /* reset dynamic text cursor color (IGNORED) */
+            return;
+        }
+        break;
     case 'k': /* old title set compatibility */
     case 'P': /* DCS -- Device Control String */
     case '_': /* APC -- Application Program Command */
