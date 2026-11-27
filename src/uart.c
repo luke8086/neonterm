@@ -138,7 +138,11 @@ uart_buf_used(void)
 static int
 uart_can_write_data(void)
 {
-    return uart_thr_empty() && uart_cts_set();
+    if (config.uart_flow == UART_FLOW_RTSCTS && !uart_cts_set()) {
+        return 0;
+    }
+
+    return uart_thr_empty();
 }
 
 static int
@@ -223,7 +227,7 @@ uart_process(void)
         }
     }
 
-    if (uart_rts_set && uart_buf_used() > UART_BUF_HIGH) {
+    if (config.uart_flow == UART_FLOW_RTSCTS && uart_rts_set && uart_buf_used() > UART_BUF_HIGH) {
         uart_set_mcr(0);
     }
 }

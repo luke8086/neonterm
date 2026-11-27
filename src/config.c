@@ -20,6 +20,7 @@ static void
 config_set_defaults(void)
 {
     config.uart_baud_rate = 115200L;
+    config.uart_flow = UART_FLOW_NONE;
     config.fg_color = 7;
     config.bg_color = 0;
 }
@@ -37,6 +38,22 @@ config_parse_uart_baud_rate(const char *value, uint32_t *baud_rate)
     *baud_rate = (uint32_t)n;
 
     return 1;
+}
+
+static int
+config_parse_uart_flow(const char *value, uint8_t *flow)
+{
+    if (stricmp(value, "none") == 0) {
+        *flow = UART_FLOW_NONE;
+        return 1;
+    }
+
+    if (stricmp(value, "rtscts") == 0) {
+        *flow = UART_FLOW_RTSCTS;
+        return 1;
+    }
+
+    return 0;
 }
 
 static int
@@ -112,6 +129,10 @@ config_handle(void *user, const char *section, const char *name, const char *val
 
     if (stricmp(section, "uart") == 0 && stricmp(name, "baud_rate") == 0) {
         return config_parse_uart_baud_rate(value, &config.uart_baud_rate);
+    }
+
+    if (stricmp(section, "uart") == 0 && stricmp(name, "flow") == 0) {
+        return config_parse_uart_flow(value, &config.uart_flow);
     }
 
     if (stricmp(section, "colors") == 0) {
