@@ -30,6 +30,7 @@ build\font.obj: src\font.c src\common.h src\vt.h vendor\terminus\ter-u14n.h vend
 build\keyboard.obj: src\keyboard.c src\common.h src\vt.h
 build\rune.obj: src\rune.c src\common.h src\vt.h
 build\uart.obj: src\uart.c src\common.h src\vt.h
+	$(CC) $(CFLAGS) -zu -fo=$@ -fr=$^*.err $[@
 build\util.obj: src\util.c src\common.h src\vt.h
 build\vga.obj: src\vga.c src\common.h src\vt.h
 build\vt.obj: src\vt.c src\vt.h
