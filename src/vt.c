@@ -967,6 +967,20 @@ csihandle(vt_term_st *term)
         goto unknown;
     }
 
+    if (term->csi.priv == '?') {
+        switch (term->csi.mode[0]) {
+        case 'h': /* DECSET -- DEC Private Mode Set */
+            tsetmode(term, 1, 1, term->csi.arg, term->csi.narg);
+            return;
+        case 'l': /* DECRST -- DEC Private Mode Reset */
+            tsetmode(term, 1, 0, term->csi.arg, term->csi.narg);
+            return;
+        case 'S': /* XTSMGRAPHICS (IGNORED) */
+            return;
+        }
+        goto unknown;
+    }
+
     switch (term->csi.mode[0]) {
     case '@': /* ICH -- Insert <n> blank char */
         DEFAULT(term->csi.arg[0], 1);
@@ -1067,7 +1081,6 @@ csihandle(vt_term_st *term)
         }
         return;
     case 'S': /* SU -- Scroll <n> line up */
-        if (term->csi.priv) return;
         DEFAULT(term->csi.arg[0], 1);
         tscrollup(term, term->top, term->csi.arg[0]);
         return;
@@ -1080,7 +1093,7 @@ csihandle(vt_term_st *term)
         tinsertblankline(term, term->csi.arg[0]);
         return;
     case 'l': /* RM -- Reset Mode */
-        tsetmode(term, term->csi.priv, 0, term->csi.arg, term->csi.narg);
+        tsetmode(term, 0, 0, term->csi.arg, term->csi.narg);
         return;
     case 'M': /* DL -- Delete <n> lines */
         DEFAULT(term->csi.arg[0], 1);
@@ -1104,7 +1117,7 @@ csihandle(vt_term_st *term)
         tmoveato(term, term->c.x, term->csi.arg[0]-1);
         return;
     case 'h': /* SM -- Set terminal mode */
-        tsetmode(term, term->csi.priv, 1, term->csi.arg, term->csi.narg);
+        tsetmode(term, 0, 1, term->csi.arg, term->csi.narg);
         return;
     case 'm': /* SGR -- Terminal attribute (color) */
         tsetattr(term, term->csi.arg, term->csi.narg);
@@ -1122,24 +1135,16 @@ csihandle(vt_term_st *term)
         }
         break;
     case 'r': /* DECSTBM -- Set Scrolling Region */
-        if (term->csi.priv) {
-            goto unknown;
-        } else {
-            DEFAULT(term->csi.arg[0], 1);
-            DEFAULT(term->csi.arg[1], term->row);
-            tsetscroll(term, term->csi.arg[0]-1, term->csi.arg[1]-1);
-            tmoveato(term, 0, 0);
-        }
+        DEFAULT(term->csi.arg[0], 1);
+        DEFAULT(term->csi.arg[1], term->row);
+        tsetscroll(term, term->csi.arg[0]-1, term->csi.arg[1]-1);
+        tmoveato(term, 0, 0);
         return;
     case 's': /* DECSC -- Save cursor position (ANSI.SYS) */
         tcursor(term, CURSOR_SAVE);
         return;
     case 'u': /* DECRC -- Restore cursor position (ANSI.SYS) */
-        if (term->csi.priv) {
-            goto unknown;
-        } else {
-            tcursor(term, CURSOR_LOAD);
-        }
+        tcursor(term, CURSOR_LOAD);
         return;
     case ' ':
         switch (term->csi.mode[1]) {
