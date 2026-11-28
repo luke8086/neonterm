@@ -520,7 +520,7 @@ csiparse(vt_term_st *term)
     int sep = ';'; /* colon or semi-colon, but not both */
 
     term->csi.narg = 0;
-    if (*p == '?' || *p == '>') {
+    if (*p == '?' || *p == '>' || *p == '<' || *p == '=') {
         term->csi.priv = *p;
         p++;
     }
@@ -986,6 +986,10 @@ csihandle(vt_term_st *term)
         case 'm': /* XTQMODKEYS -- Query key modifier options (IGNORED) */
             return;
         }
+        goto unknown;
+    }
+
+    if (term->csi.priv) {
         goto unknown;
     }
 
