@@ -181,6 +181,9 @@ static size_t utf8validate(vt_rune_t *, size_t);
 /* identification sequence returned in DA and DECID */
 static char *vtiden = "\033[?6c";
 
+/* identification sequence returned in DA2, meaning VT100 */
+static char *vtiden2 = "\033[>0;0;0c";
+
 /*
  * spaces per tab
  *
@@ -517,8 +520,8 @@ csiparse(vt_term_st *term)
     int sep = ';'; /* colon or semi-colon, but not both */
 
     term->csi.narg = 0;
-    if (*p == '?') {
-        term->csi.priv = 1;
+    if (*p == '?' || *p == '>') {
+        term->csi.priv = *p;
         p++;
     }
 
@@ -951,6 +954,18 @@ csihandle(vt_term_st *term)
 {
     char buf[40];
     int len;
+
+    if (term->csi.priv == '>') {
+        switch (term->csi.mode[0]) {
+        case 'c': /* DA2 -- Secondary Device Attributes */
+            if (term->csi.arg[0] != 0) {
+                goto unknown;
+            }
+            vt_tty_write(term, vtiden2, strlen(vtiden2));
+            return;
+        }
+        goto unknown;
+    }
 
     switch (term->csi.mode[0]) {
     default:
