@@ -816,6 +816,8 @@ tsetattr(vt_term_st *term, const int *attr, int l)
              * instead eat up a following "5;n" or "2;r;g;b". */
             tdefcolor(term, attr, &i, l);
             break;
+        case 59: /* reset underline color (IGNORED) */
+            break;
         default:
             if (BETWEEN(attr[i], 30, 37)) {
                 term->c.attr.fg = attr[i] - 30;
@@ -918,6 +920,8 @@ tsetmode(vt_term_st *term, int priv, int set, const int *args, int narg)
                 break;
             case 2004: /* 2004: bracketed paste mode (IGNORED) */
                 break;
+            case 2026: /* 2026: synchronized output (IGNORED) */
+                break;
             default:
                 term->config.debug(
                     "erresc: unknown private set/reset mode %d\n",
@@ -963,6 +967,9 @@ csihandle(vt_term_st *term)
             }
             vt_tty_write(term, vtiden2, strlen(vtiden2));
             return;
+        case 'm': /* XTMODKEYS -- Set key modifier options (IGNORED) */
+        case 'q': /* XTVERSION -- Report version (IGNORED) */
+            return;
         }
         goto unknown;
     }
@@ -976,6 +983,7 @@ csihandle(vt_term_st *term)
             tsetmode(term, 1, 0, term->csi.arg, term->csi.narg);
             return;
         case 'S': /* XTSMGRAPHICS (IGNORED) */
+        case 'm': /* XTQMODKEYS -- Query key modifier options (IGNORED) */
             return;
         }
         goto unknown;
@@ -1064,6 +1072,8 @@ csihandle(vt_term_st *term)
         case 2: /* all */
             tclearregion(term, 0, 0, term->col-1, term->row-1);
             return;
+        case 3: /* scrollback (IGNORED) */
+            return;
         }
         break;
     case 'K': /* EL -- Clear line */
@@ -1143,6 +1153,13 @@ csihandle(vt_term_st *term)
     case 's': /* DECSC -- Save cursor position (ANSI.SYS) */
         tcursor(term, CURSOR_SAVE);
         return;
+    case 't': /* XTWINOPS -- Window manipulation */
+        switch (term->csi.arg[0]) {
+        case 22: /* push title on stack (IGNORED) */
+        case 23: /* pop title from stack (IGNORED) */
+            return;
+        }
+        break;
     case 'u': /* DECRC -- Restore cursor position (ANSI.SYS) */
         tcursor(term, CURSOR_LOAD);
         return;
