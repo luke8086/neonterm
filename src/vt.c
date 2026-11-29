@@ -1589,7 +1589,7 @@ check_control_code:
     if (width == 2) {
         gp->mode |= VT_ATTR_WIDE;
         if (term->c.x+1 < term->col) {
-            if (gp[1].mode == VT_ATTR_WIDE && term->c.x+2 < term->col) {
+            if ((gp[1].mode & VT_ATTR_WIDE) && term->c.x+2 < term->col) {
                 gp[2].u = ' ';
                 gp[2].mode &= ~VT_ATTR_WDUMMY;
             }
