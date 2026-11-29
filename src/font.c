@@ -48,8 +48,14 @@ static const font_st fonts[] = {
     },
 };
 
+enum {
+    FONT_GLYPHS_DIRECT_COUNT = 256,
+};
+
+static const uint8_t far *font_glyphs_direct[2][FONT_GLYPHS_DIRECT_COUNT];
+
 const uint8_t far *
-font_find_glyph(int variant, vt_rune_t u)
+font_find_glyph_in_font(vt_rune_t u, int variant)
 {
     const font_st *font = &fonts[variant];
     int lo = 0;
@@ -71,4 +77,47 @@ font_find_glyph(int variant, vt_rune_t u)
     }
 
     return NULL;
+}
+
+const uint8_t far *
+font_find_glyph(vt_rune_t u, int bold)
+{
+    const uint8_t far *glyph = NULL;
+
+    if (u < FONT_GLYPHS_DIRECT_COUNT) {
+        glyph = font_glyphs_direct[bold][u];
+
+        if (glyph) {
+            return glyph;
+        }
+    }
+
+    if (bold) {
+        glyph = font_find_glyph_in_font(u, FONT_BOLD);
+    }
+
+    if (!glyph) {
+        glyph = font_find_glyph_in_font(u, FONT_NORMAL);
+    }
+
+    if (!glyph) {
+        glyph = font_find_glyph_in_font(u, FONT_NORMAL_AUX);
+    }
+
+    if (!glyph) {
+        glyph = font_find_glyph_in_font(0xFFFD, FONT_NORMAL);
+    }
+
+    return glyph;
+}
+
+void
+font_init(void)
+{
+    int i;
+
+    for (i = 0; i < FONT_GLYPHS_DIRECT_COUNT; ++i) {
+        font_glyphs_direct[0][i] = font_find_glyph(i, 0);
+        font_glyphs_direct[1][i] = font_find_glyph(i, 1);
+    }
 }

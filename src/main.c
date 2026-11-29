@@ -38,6 +38,7 @@ draw_cell(int x, int y, const vt_cell_st *cell, int cursor_style)
     int px = x * FONT_WIDTH;
     int py = y * FONT_HEIGHT;
     int underline = 0;
+    int bold;
     const uint8_t far *glyph;
     uint8_t fg, bg, tmp;
     vt_rune_t u;
@@ -57,7 +58,7 @@ draw_cell(int x, int y, const vt_cell_st *cell, int cursor_style)
     }
 
     if (cell->mode & VT_ATTR_WIDE) {
-        glyph = font_find_glyph(FONT_EMOJI, cell->u);
+        glyph = font_find_glyph_in_font(cell->u, FONT_EMOJI);
 
         if (glyph) {
             vga_draw_glyph(px, py, 2 * FONT_WIDTH, glyph, fg, bg, underline);
@@ -66,27 +67,12 @@ draw_cell(int x, int y, const vt_cell_st *cell, int cursor_style)
 
         /* Draw unknown wide chars as a replacement char and a space */
         vga_draw_glyph(px + FONT_WIDTH, py, FONT_WIDTH,
-            font_find_glyph(FONT_NORMAL, ' '), fg, bg, underline);
+            font_find_glyph(' ', 0), fg, bg, underline);
     }
 
+    bold = !!(cell->mode & VT_ATTR_BOLD);
     u = cell->u == 0 ? ' ' : cell->u;
-    glyph = NULL;
-
-    if (cell->mode & VT_ATTR_BOLD) {
-        glyph = font_find_glyph(FONT_BOLD, u);
-    }
-
-    if (!glyph) {
-        glyph = font_find_glyph(FONT_NORMAL, u);
-    }
-
-    if (!glyph) {
-        glyph = font_find_glyph(FONT_NORMAL_AUX, u);
-    }
-
-    if (!glyph) {
-        glyph = font_find_glyph(FONT_NORMAL, 0xFFFD);
-    }
+    glyph = font_find_glyph(u, bold);
 
     vga_draw_glyph(px, py, FONT_WIDTH, glyph, fg, bg, underline);
 }
@@ -247,6 +233,7 @@ main(int argc, char *argv[])
     signal(SIGBREAK, SIG_IGN);
 
     vga_init();
+    font_init();
 
     config_load(argv[0]);
 

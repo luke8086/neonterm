@@ -130,7 +130,9 @@ enum {
     FONT_EMOJI,
 };
 
-const uint8_t far *font_find_glyph(int, vt_rune_t);
+const uint8_t far *font_find_glyph_in_font(vt_rune_t, int);
+const uint8_t far *font_find_glyph(vt_rune_t, int);
+void font_init(void);
 
 /* keyboard.c */
 
