@@ -100,7 +100,9 @@ uint16_t bios_get_ticks(void);
 
 /* colors.c */
 
-extern const uint8_t colors_table[256];
+extern uint8_t colors_table[256];
+void colors_init(void);
+void colors_update_table(const uint8_t[16][3]);
 void colors_get(const vt_cell_st *, unsigned int, uint8_t *, uint8_t *);
 
 /* config.c */
