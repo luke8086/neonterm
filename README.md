@@ -17,6 +17,10 @@
   [Noto Emoji](https://github.com/googlefonts/noto-emoji)
   ([LICENSE](licenses/NOTOEMOJ.TXT))
 
+- Fonts in [vendor/fixed](vendor/fixed) have been obtained from
+  [ucs-fonts](https://www.cl.cam.ac.uk/~mgk25/ucs-fonts.html)
+  (public domain)
+
 - Color themes in [NEONTERM.INI](NEONTERM.INI) have been obtained from
   the projects listed with each theme
   ([LICENSES](licenses/THEMES.TXT))
