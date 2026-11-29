@@ -41,6 +41,49 @@ FONTS = [
         "glyph_width": 12,
         "bounding_box": (2 * CELL_WIDTH, CELL_HEIGHT, -2, -3),
     },
+    {
+        "name": "fixed",
+        "bdf_path": "vendor/fixed/8x13.bdf",
+        "target_path": "vendor/fixed/8x13.h",
+        "glyph_width": CELL_WIDTH,
+        "bounding_box": (CELL_WIDTH, CELL_HEIGHT, 0, -2),
+        "aux_for": "terminus",
+        "ranges": [
+            # https://www.unicode.org/Public/UCD/latest/ucd/Blocks.txt
+            (0x0080, 0x00FF), # Latin-1 Supplement
+            (0x0100, 0x017F), # Latin Extended-A
+            (0x0180, 0x024F), # Latin Extended-B
+            (0x0250, 0x02AF), # IPA Extensions
+            (0x02B0, 0x02FF), # Spacing Modifier Letters
+            (0x0370, 0x03FF), # Greek and Coptic
+            (0x0400, 0x04FF), # Cyrillic
+            (0x0500, 0x052F), # Cyrillic Supplement
+            (0x1E00, 0x1EFF), # Latin Extended Additional
+            (0x1F00, 0x1FFF), # Greek Extended
+            (0x2000, 0x206F), # General Punctuation
+            (0x2070, 0x209F), # Superscripts and Subscripts
+            (0x20A0, 0x20CF), # Currency Symbols
+            (0x20D0, 0x20FF), # Combining Diacritical Marks for Symbols
+            (0x2100, 0x214F), # Letterlike Symbols
+            (0x2150, 0x218F), # Number Forms
+            (0x2190, 0x21FF), # Arrows
+            (0x2200, 0x22FF), # Mathematical Operators
+            (0x2300, 0x23FF), # Miscellaneous Technical
+            (0x2400, 0x243F), # Control Pictures
+            (0x2440, 0x245F), # Optical Character Recognition
+            (0x2460, 0x24FF), # Enclosed Alphanumerics
+            (0x25A0, 0x25FF), # Geometric Shapes
+            (0x2600, 0x26FF), # Miscellaneous Symbols
+            (0x2700, 0x27BF), # Dingbats
+            (0x27C0, 0x27EF), # Miscellaneous Mathematical Symbols-A
+            (0x27F0, 0x27FF), # Supplemental Arrows-A
+            (0x2800, 0x28FF), # Braille Patterns
+            (0x2900, 0x297F), # Supplemental Arrows-B
+            (0x2980, 0x29FF), # Miscellaneous Mathematical Symbols-B
+            (0x2A00, 0x2AFF), # Supplemental Mathematical Operators
+            (0x2B00, 0x2BFF), # Miscellaneous Symbols and Arrows
+        ],
+    },
 ]
 
 
@@ -86,9 +129,22 @@ def write_font(path, name, glyphs):
         f.write(format_table("uint8_t", "font_%s_glyphs" % name, data, 12, "0x%02x"))
 
 
+def in_ranges(code, ranges):
+    return any(lo <= code <= hi for lo, hi in ranges)
+
+
 def main():
+    loaded = {}
+
     for font in FONTS:
         glyphs = load_bdf(font["bdf_path"], font["glyph_width"], font["bounding_box"])
+
+        if "aux_for" in font:
+            primary = loaded[font["aux_for"]]
+            glyphs = {code: data for code, data in glyphs.items()
+                      if code not in primary and in_ranges(code, font["ranges"])}
+
+        loaded[font["name"]] = glyphs
         write_font(font["target_path"], font["name"], glyphs)
 
 
