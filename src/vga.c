@@ -157,6 +157,7 @@ vga_move_rows(int dst_y, int src_y, int rows)
     uint16_t len = (uint16_t)rows * VGA_PITCH;
     uint8_t far *dst = MK_FP(0xA000, dst_ofs);
     const uint8_t far *src = MK_FP(0xA000, src_ofs);
+    uint16_t chunk;
 
     if (len == 0 || dst_ofs == src_ofs) {
         return;
@@ -165,9 +166,13 @@ vga_move_rows(int dst_y, int src_y, int rows)
     vga_set_write_mode(0x01);
 
     if (dst_ofs < src_ofs) {
-        cpu_movsb_fwd(dst, src, len);
+        cpu_movsb(dst, src, len);
     } else {
-        cpu_movsb_bwd(dst + len - 1, src + len - 1, len);
+        while (len > 0) {
+            chunk = (len < dst_ofs - src_ofs) ? len : dst_ofs - src_ofs;
+            len -= chunk;
+            cpu_movsb(dst + len, src + len, chunk);
+        }
     }
 
     vga_set_write_mode(0x03);
