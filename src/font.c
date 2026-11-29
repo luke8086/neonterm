@@ -12,6 +12,7 @@
 #include "../vendor/terminus/ter-u14n.h"
 #include "../vendor/terminus/ter-u14b.h"
 #include "../vendor/mona/mona12em.h"
+#include "../vendor/fixed/8x13.h"
 
 typedef struct {
     const uint32_t far *codes;
@@ -25,6 +26,12 @@ static const font_st fonts[] = {
         font_terminus_codes,
         COUNT_OF(font_terminus_codes),
         font_terminus_glyphs,
+        FONT_HEIGHT,
+    },
+    {
+        font_fixed_codes,
+        COUNT_OF(font_fixed_codes),
+        font_fixed_glyphs,
         FONT_HEIGHT,
     },
     {

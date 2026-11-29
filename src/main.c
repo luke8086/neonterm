@@ -81,6 +81,10 @@ draw_cell(int x, int y, const vt_cell_st *cell, int cursor_style)
     }
 
     if (!glyph) {
+        glyph = font_find_glyph(FONT_NORMAL_AUX, u);
+    }
+
+    if (!glyph) {
         glyph = font_find_glyph(FONT_NORMAL, 0xFFFD);
     }
 

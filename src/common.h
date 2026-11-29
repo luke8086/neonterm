@@ -125,6 +125,7 @@ enum {
 
 enum {
     FONT_NORMAL,
+    FONT_NORMAL_AUX,
     FONT_BOLD,
     FONT_EMOJI,
 };
