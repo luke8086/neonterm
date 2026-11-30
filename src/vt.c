@@ -1236,6 +1236,10 @@ strhandle(vt_term_st *term)
         case 110: /* reset dynamic VT100 text foreground color (IGNORED) */
         case 111: /* reset dynamic VT100 text background color (IGNORED) */
         case 112: /* reset dynamic text cursor color (IGNORED) */
+        case 7: /* current directory (IGNORED) */
+        case 9: /* notification, progress (IGNORED) */
+        case 133: /* shell prompt and command marks (IGNORED) */
+        case 3008: /* systemd hierarchical context (IGNORED) */
             return;
         }
         break;
