@@ -225,7 +225,8 @@ main(int argc, char *argv[])
     int buf_len = 0;
     int nread, nconsumed;
     int needs_draw = 0;
-    size_t since_draw = 0;
+    uint16_t drawn_at = 0;
+    uint16_t now;
 
     (void)argc;
 
@@ -272,14 +273,15 @@ main(int argc, char *argv[])
             memmove(buf, buf + nconsumed, buf_len - nconsumed);
             buf_len -= nconsumed;
 
-            since_draw += nread;
             needs_draw = 1;
         }
 
-        if (needs_draw && (nread == 0 || since_draw >= 2048)) {
+        now = bios_get_ticks();
+
+        if (needs_draw && (nread == 0 || (uint16_t)(now - drawn_at) >= 4)) {
             draw(vt_term);
             needs_draw = 0;
-            since_draw = 0;
+            drawn_at = bios_get_ticks();
         }
 
         poll_keyboard(vt_term);
