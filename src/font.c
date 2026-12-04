@@ -111,6 +111,14 @@ font_find_glyph(vt_rune_t u, int bold)
     return glyph;
 }
 
+int
+font_has_glyph(vt_rune_t u)
+{
+    return font_find_glyph_in_font(u, FONT_NORMAL) != NULL ||
+        font_find_glyph_in_font(u, FONT_NORMAL_AUX) != NULL ||
+        font_find_glyph_in_font(u, FONT_EMOJI) != NULL;
+}
+
 void
 font_init(void)
 {

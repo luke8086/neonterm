@@ -199,23 +199,6 @@ draw(vt_term_st *vt_term)
     }
 }
 
-static void
-poll_keyboard(vt_term_st *vt_term)
-{
-    char seq[KBD_SEQ_MAX];
-    uint16_t key;
-    uint8_t flags;
-    int n;
-
-    while (!kbd_requested_quit && kbd_read_key(&key, &flags)) {
-        n = kbd_key_to_seq(key, flags, term_modes, seq);
-
-        if (n > 0) {
-            vt_tty_write(vt_term, seq, n);
-        }
-    }
-}
-
 int
 main(int argc, char *argv[])
 {
@@ -284,7 +267,7 @@ main(int argc, char *argv[])
             drawn_at = bios_get_ticks();
         }
 
-        poll_keyboard(vt_term);
+        kbd_process(vt_term, term_modes);
 
         if (kbd_requested_quit) {
             break;

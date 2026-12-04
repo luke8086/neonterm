@@ -5,6 +5,7 @@
  * File: kbd.c - Driver for BIOS keyboard
  */
 
+#include <ctype.h>
 #include <stdint.h>
 #include <stdio.h>
 
@@ -22,6 +23,7 @@ enum {
     SC_2         = 0x03,
     SC_BACKSPACE = 0x0e,
     SC_TAB       = 0x0f,
+    SC_U         = 0x16,
     SC_ENTER     = 0x1c,
     SC_X         = 0x2d,
     SC_KP_STAR   = 0x37,
@@ -57,6 +59,11 @@ enum {
     KEY_F10,
     KEY_F11,
     KEY_F12
+};
+
+enum {
+    KBD_STATE_NORMAL,
+    KBD_STATE_UNICODE
 };
 
 typedef struct {
@@ -141,6 +148,9 @@ static const kbd_alt_key_st kbd_alt_keys[] = {
 
 int kbd_requested_quit;
 
+static int kbd_state = KBD_STATE_NORMAL;
+static vt_rune_t kbd_unicode_code_entered;
+
 int
 kbd_pending(void)
 {
@@ -150,7 +160,7 @@ kbd_pending(void)
     return *kbd_buf_head != *kbd_buf_tail;
 }
 
-int
+static int
 kbd_read_key(uint16_t *key, uint8_t *flags)
 {
     if (!kbd_pending()) {
@@ -287,7 +297,7 @@ kbd_keypad_key_to_seq(uint16_t key, unsigned int modes, char *seq)
     return sprintf(seq, "\033O%c", final);
 }
 
-int
+static int
 kbd_key_to_seq(uint16_t key, uint8_t flags, unsigned int modes, char *seq)
 {
     uint8_t scan = key >> 8;
@@ -299,11 +309,6 @@ kbd_key_to_seq(uint16_t key, uint8_t flags, unsigned int modes, char *seq)
     int special;
     char ch;
     int n;
-
-    if (scan == SC_X && ascii == 0 && alt && shift) {
-        kbd_requested_quit = 1;
-        return 0;
-    }
 
     /* Ctrl+Break leaves an empty keystroke in the buffer */
     if (key == 0) {
@@ -347,4 +352,75 @@ kbd_key_to_seq(uint16_t key, uint8_t flags, unsigned int modes, char *seq)
     seq[n++] = (char)ascii;
 
     return n;
+}
+
+static void
+kbd_unicode_start(void)
+{
+    kbd_state = KBD_STATE_UNICODE;
+    kbd_unicode_code_entered = 0;
+}
+
+static void
+kbd_unicode_handle_key(vt_term_st *vt_term, uint8_t ascii)
+{
+    char seq[4];
+    vt_rune_t code = kbd_unicode_code_entered;
+    size_t n;
+
+    if (ascii < 0x80 && isxdigit(ascii)) {
+        if (code <= 0xFFFFFL) {
+            kbd_unicode_code_entered = (code << 4) | util_xdigit_to_int(ascii);
+        }
+
+        return;
+    }
+
+    if ((ascii == '\r' || ascii == ' ') && code != 0 && font_has_glyph(code)) {
+        n = vt_utf8_encode(code, seq);
+        vt_tty_write(vt_term, seq, n);
+    }
+
+    kbd_state = KBD_STATE_NORMAL;
+}
+
+static void
+kbd_handle_key(vt_term_st *vt_term, uint16_t key, uint8_t flags, unsigned int modes)
+{
+    char seq[16];
+    uint8_t scan = key >> 8;
+    uint8_t ascii = key & 0xff;
+    int shift = (flags & (MOD_LSHIFT | MOD_RSHIFT)) != 0;
+    int alt = (flags & MOD_ALT) != 0;
+    int n;
+
+    if (scan == SC_X && ascii == 0 && alt && shift) {
+        kbd_requested_quit = 1;
+        return;
+    }
+
+    if (kbd_state == KBD_STATE_UNICODE) {
+        kbd_unicode_handle_key(vt_term, ascii);
+        return;
+    }
+
+    if (scan == SC_U && ascii == 0 && alt && shift) {
+        kbd_unicode_start();
+        return;
+    }
+
+    if ((n = kbd_key_to_seq(key, flags, modes, seq)) > 0) {
+        vt_tty_write(vt_term, seq, n);
+    }
+}
+
+void
+kbd_process(vt_term_st *vt_term, unsigned int modes)
+{
+    uint16_t key;
+    uint8_t flags;
+
+    while (!kbd_requested_quit && kbd_read_key(&key, &flags)) {
+        kbd_handle_key(vt_term, key, flags, modes);
+    }
 }

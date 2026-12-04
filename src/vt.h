@@ -74,5 +74,6 @@ int vt_write(vt_term_st *, const char *, int);
 void vt_tty_write(vt_term_st *, const char *, size_t);
 void vt_draw(vt_term_st *);
 void vt_redraw(vt_term_st *);
+size_t vt_utf8_encode(vt_rune_t, char *);
 
 #endif /* _VT_H_ */

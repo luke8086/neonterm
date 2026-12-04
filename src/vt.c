@@ -289,6 +289,12 @@ utf8validate(vt_rune_t *u, size_t i)
     return i;
 }
 
+size_t
+vt_utf8_encode(vt_rune_t u, char *c)
+{
+    return utf8encode(u, c);
+}
+
 void
 vt_tty_write(vt_term_st *term, const char *s, size_t n)
 {

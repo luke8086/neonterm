@@ -121,17 +121,15 @@ enum {
 
 const uint8_t far *font_find_glyph_in_font(vt_rune_t, int);
 const uint8_t far *font_find_glyph(vt_rune_t, int);
+int font_has_glyph(vt_rune_t);
 void font_init(void);
 
 /* kbd.c */
 
-#define KBD_SEQ_MAX 16
-
 extern int kbd_requested_quit;
 
 int kbd_pending(void);
-int kbd_read_key(uint16_t *, uint8_t *);
-int kbd_key_to_seq(uint16_t, uint8_t, unsigned int, char *);
+void kbd_process(vt_term_st *, unsigned int);
 
 /* rune.c */
 
@@ -150,6 +148,7 @@ void util_abort(const char *, ...);
 void *util_calloc(size_t, size_t);
 void util_debug(const char *, ...);
 void util_idle(void);
+int util_xdigit_to_int(int);
 
 /* vga.c */
 
