@@ -129,6 +129,7 @@ void font_init(void);
 extern int kbd_requested_quit;
 
 void kbd_init(void);
+int kbd_parse_shortcut(const char *, const char *);
 int kbd_pending(void);
 void kbd_process(vt_term_st *, unsigned int);
 

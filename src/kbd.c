@@ -29,9 +29,7 @@ enum {
     SC_2         = 0x03,
     SC_BACKSPACE = 0x0e,
     SC_TAB       = 0x0f,
-    SC_U         = 0x16,
     SC_ENTER     = 0x1c,
-    SC_X         = 0x2d,
     SC_KP_STAR   = 0x37,
     SC_SPACE     = 0x39,
     SC_KP_MINUS  = 0x4a,
@@ -94,9 +92,18 @@ typedef struct {
     uint8_t scan;
     uint16_t mods;
     uint8_t action;
-    uint8_t len;
-    char text[8];
+    vt_rune_t rune;
 } kbd_shortcut_st;
+
+typedef struct {
+    const char *name;
+    char ch;
+} kbd_key_name_st;
+
+typedef struct {
+    const char *name;
+    uint16_t mod;
+} kbd_mod_name_st;
 
 static const kbd_special_key_st kbd_special_keys[] = {
     { 0x48, KEY_UP },     { 0x8d, KEY_UP },     { 0x98, KEY_UP },
@@ -152,6 +159,7 @@ static const kbd_char_key_st kbd_alt_keys[] = {
     { 0x33, 0x33, ',', '<' },
     { 0x34, 0x34, '.', '>' },
     { 0x35, 0x35, '/', '?' },
+    { 0x39, 0x39, ' ', ' ' },
     { 0x02, 0x78, '1', '!' },
     { 0x03, 0x79, '2', '@' },
     { 0x04, 0x7a, '3', '#' },
@@ -165,6 +173,28 @@ static const kbd_char_key_st kbd_alt_keys[] = {
     { 0x0c, 0x82, '-', '_' },
     { 0x0d, 0x83, '=', '+' },
     { 0x0f, 0xa5, '\t', '\t' }
+};
+
+static const kbd_key_name_st kbd_key_names[] = {
+    { "minus", '-' },
+    { "equal", '=' },
+    { "bracketleft", '[' },
+    { "bracketright", ']' },
+    { "semicolon", ';' },
+    { "apostrophe", '\'' },
+    { "grave", '`' },
+    { "backslash", '\\' },
+    { "comma", ',' },
+    { "period", '.' },
+    { "slash", '/' },
+    { "space", ' ' }
+};
+
+static const kbd_mod_name_st kbd_mod_names[] = {
+    { "shift", MOD_LSHIFT },
+    { "ctrl", MOD_CTRL },
+    { "lalt", MOD_LALT },
+    { "ralt", MOD_RALT }
 };
 
 int kbd_requested_quit;
@@ -378,7 +408,7 @@ kbd_key_to_seq(uint16_t key, uint16_t flags, unsigned int modes, char *seq)
 }
 
 static int
-kbd_add_shortcut(uint8_t scan, uint16_t mods, uint8_t action, const char *text, size_t len)
+kbd_add_shortcut(uint8_t scan, uint16_t mods, uint8_t action, vt_rune_t rune)
 {
     kbd_shortcut_st *shortcut;
 
@@ -390,10 +420,97 @@ kbd_add_shortcut(uint8_t scan, uint16_t mods, uint8_t action, const char *text, 
     shortcut->scan = scan;
     shortcut->mods = mods;
     shortcut->action = action;
-    shortcut->len = (uint8_t)len;
-    memcpy(shortcut->text, text, len);
+    shortcut->rune = rune;
 
     return 1;
+}
+
+static uint16_t
+kbd_parse_shortcut_mod(const char *s, size_t len)
+{
+    int i;
+    const kbd_mod_name_st *m;
+
+    for (i = 0; i < COUNT_OF(kbd_mod_names); ++i) {
+        m = &kbd_mod_names[i];
+
+        if (strlen(m->name) == len && strnicmp(s, m->name, len) == 0) {
+            return m->mod;
+        }
+    }
+
+    return 0;
+}
+
+static int
+kbd_parse_shortcut_scan(const char *s, uint8_t *scan)
+{
+    char ch = 0;
+    int i;
+
+    if (strlen(s) == 1 && isalnum((unsigned char)s[0])) {
+        ch = (char)tolower((unsigned char)s[0]);
+    }
+
+    for (i = 0; !ch && i < COUNT_OF(kbd_key_names); ++i) {
+        if (stricmp(s, kbd_key_names[i].name) == 0) {
+            ch = kbd_key_names[i].ch;
+        }
+    }
+
+    for (i = 0; ch && i < COUNT_OF(kbd_alt_keys); ++i) {
+        if (kbd_alt_keys[i].normal_ch == ch) {
+            *scan = kbd_alt_keys[i].normal_scan;
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+int
+kbd_parse_shortcut(const char *key, const char *value)
+{
+    const char *plus;
+    uint8_t scan;
+    uint16_t mods = 0;
+    uint16_t mod;
+    uint8_t action = KBD_SHORTCUT_ACTION_RUNE;
+    vt_rune_t rune = 0;
+    size_t len;
+
+    while ((plus = strchr(key, '+')) != NULL) {
+        mod = kbd_parse_shortcut_mod(key, plus - key);
+
+        if (mod == 0) {
+            return 0;
+        }
+
+        mods |= mod;
+        key = plus + 1;
+    }
+
+    if (!kbd_parse_shortcut_scan(key, &scan)) {
+        return 0;
+    }
+
+    if (strcmp(value, "exit") == 0) {
+        action = KBD_SHORTCUT_ACTION_EXIT;
+    } else if (strcmp(value, "unicode_entry") == 0) {
+        action = KBD_SHORTCUT_ACTION_UNICODE_ENTRY;
+    } else {
+        len = strlen(value);
+
+        if (len == 0 || vt_utf8_decode(value, &rune, len) != len) {
+            return 0;
+        }
+
+        if (!font_has_glyph(rune)) {
+            return 0;
+        }
+    }
+
+    return kbd_add_shortcut(scan, mods, action, rune);
 }
 
 static const kbd_shortcut_st *
@@ -478,7 +595,8 @@ kbd_handle_key(vt_term_st *vt_term, uint16_t key, uint16_t flags, unsigned int m
     }
 
     if (shortcut && shortcut->action == KBD_SHORTCUT_ACTION_RUNE) {
-        vt_tty_write(vt_term, shortcut->text, shortcut->len);
+        n = vt_utf8_encode(shortcut->rune, seq);
+        vt_tty_write(vt_term, seq, n);
         return;
     }
 
@@ -501,6 +619,5 @@ kbd_process(vt_term_st *vt_term, unsigned int modes)
 void
 kbd_init(void)
 {
-    kbd_add_shortcut(SC_X, MOD_LALT | MOD_LSHIFT, KBD_SHORTCUT_ACTION_EXIT, "", 0);
-    kbd_add_shortcut(SC_U, MOD_LALT | MOD_LSHIFT, KBD_SHORTCUT_ACTION_UNICODE_ENTRY, "", 0);
+    /* empty */
 }

@@ -295,6 +295,14 @@ vt_utf8_encode(vt_rune_t u, char *c)
     return utf8encode(u, c);
 }
 
+size_t
+vt_utf8_decode(const char *c, vt_rune_t *u, size_t clen)
+{
+    size_t len = utf8decode(c, u, clen);
+
+    return *u == UTF_INVALID ? 0 : len;
+}
+
 void
 vt_tty_write(vt_term_st *term, const char *s, size_t n)
 {
