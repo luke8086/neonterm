@@ -2,7 +2,7 @@
  * Copyright (c) 2026 luke8086
  * Distributed under the terms of MIT License
  *
- * File: keyboard.c - Driver for BIOS keyboard
+ * File: kbd.c - Driver for BIOS keyboard
  */
 
 #include <stdint.h>
@@ -62,15 +62,15 @@ enum {
 typedef struct {
     uint8_t scan;
     uint8_t key;
-} keyboard_special_key_st;
+} kbd_special_key_st;
 
 typedef struct {
     uint8_t scan;
     char normal;
     char shifted;
-} keyboard_alt_key_st;
+} kbd_alt_key_st;
 
-static const keyboard_special_key_st keyboard_special_keys[] = {
+static const kbd_special_key_st kbd_special_keys[] = {
     { 0x48, KEY_UP },     { 0x8d, KEY_UP },     { 0x98, KEY_UP },
     { 0x50, KEY_DOWN },   { 0x91, KEY_DOWN },   { 0xa0, KEY_DOWN },
     { 0x4d, KEY_RIGHT },  { 0x74, KEY_RIGHT },  { 0x9d, KEY_RIGHT },
@@ -85,7 +85,7 @@ static const keyboard_special_key_st keyboard_special_keys[] = {
     { 0x0f, KEY_BACKTAB }
 };
 
-static const keyboard_alt_key_st keyboard_alt_keys[] = {
+static const kbd_alt_key_st kbd_alt_keys[] = {
     { 0x01, '\033', '\033' },
     { 0x0e, '\177', '\177' },
     { 0x10, 'q', 'Q' },
@@ -139,10 +139,10 @@ static const keyboard_alt_key_st keyboard_alt_keys[] = {
     { 0xa5, '\t', '\t' }
 };
 
-int keyboard_requested_quit;
+int kbd_requested_quit;
 
 int
-keyboard_pending(void)
+kbd_pending(void)
 {
     volatile uint16_t far *kbd_buf_head = (volatile uint16_t far *)MK_FP(0x40, 0x1a);
     volatile uint16_t far *kbd_buf_tail = (volatile uint16_t far *)MK_FP(0x40, 0x1c);
@@ -151,9 +151,9 @@ keyboard_pending(void)
 }
 
 int
-keyboard_read_key(uint16_t *key, uint8_t *flags)
+kbd_read_key(uint16_t *key, uint8_t *flags)
 {
-    if (!keyboard_pending()) {
+    if (!kbd_pending()) {
         return 0;
     }
 
@@ -164,13 +164,13 @@ keyboard_read_key(uint16_t *key, uint8_t *flags)
 }
 
 static int
-keyboard_xterm_mod(int shift, int alt, int ctrl)
+kbd_xterm_mod(int shift, int alt, int ctrl)
 {
     return 1 + shift + alt * 2 + ctrl * 4;
 }
 
 static int
-keyboard_find_special_key(uint8_t scan)
+kbd_find_special_key(uint8_t scan)
 {
     int i;
 
@@ -189,9 +189,9 @@ keyboard_find_special_key(uint8_t scan)
         return KEY_F11 + (scan - 0x85) % 2;
     }
 
-    for (i = 0; i < COUNT_OF(keyboard_special_keys); ++i) {
-        if (keyboard_special_keys[i].scan == scan) {
-            return keyboard_special_keys[i].key;
+    for (i = 0; i < COUNT_OF(kbd_special_keys); ++i) {
+        if (kbd_special_keys[i].scan == scan) {
+            return kbd_special_keys[i].key;
         }
     }
 
@@ -199,7 +199,7 @@ keyboard_find_special_key(uint8_t scan)
 }
 
 static int
-keyboard_special_key_to_seq(int key, int xterm_mod, unsigned int modes, char *seq)
+kbd_special_key_to_seq(int key, int xterm_mod, unsigned int modes, char *seq)
 {
     static const char params[][3] = {
         "", "A", "B", "C", "D", "H", "F", "E", "2", "3", "5", "6", "Z",
@@ -229,15 +229,15 @@ keyboard_special_key_to_seq(int key, int xterm_mod, unsigned int modes, char *se
 }
 
 static char
-keyboard_find_alt_key(uint8_t scan, int shifted)
+kbd_find_alt_key(uint8_t scan, int shifted)
 {
     int i;
 
-    for (i = 0; i < COUNT_OF(keyboard_alt_keys); ++i) {
-        if (keyboard_alt_keys[i].scan == scan) {
+    for (i = 0; i < COUNT_OF(kbd_alt_keys); ++i) {
+        if (kbd_alt_keys[i].scan == scan) {
             return shifted
-                ? keyboard_alt_keys[i].shifted
-                : keyboard_alt_keys[i].normal;
+                ? kbd_alt_keys[i].shifted
+                : kbd_alt_keys[i].normal;
         }
     }
 
@@ -245,7 +245,7 @@ keyboard_find_alt_key(uint8_t scan, int shifted)
 }
 
 static int
-keyboard_alt_key_to_seq(char ch, int ctrl, char *seq)
+kbd_alt_key_to_seq(char ch, int ctrl, char *seq)
 {
     if (ctrl && ch >= '@' && ch <= '~') {
         ch &= 0x1f;
@@ -258,7 +258,7 @@ keyboard_alt_key_to_seq(char ch, int ctrl, char *seq)
 }
 
 static int
-keyboard_keypad_key_to_seq(uint16_t key, unsigned int modes, char *seq)
+kbd_keypad_key_to_seq(uint16_t key, unsigned int modes, char *seq)
 {
     uint8_t scan = key >> 8;
     uint8_t ascii = key & 0xff;
@@ -288,20 +288,20 @@ keyboard_keypad_key_to_seq(uint16_t key, unsigned int modes, char *seq)
 }
 
 int
-keyboard_key_to_seq(uint16_t key, uint8_t flags, unsigned int modes, char *seq)
+kbd_key_to_seq(uint16_t key, uint8_t flags, unsigned int modes, char *seq)
 {
     uint8_t scan = key >> 8;
     uint8_t ascii = key & 0xff;
     int shift = (flags & (MOD_LSHIFT | MOD_RSHIFT)) != 0;
     int ctrl = (flags & MOD_CTRL) != 0;
     int alt = (flags & MOD_ALT) != 0;
-    int xterm_mod = keyboard_xterm_mod(shift, alt, ctrl);
+    int xterm_mod = kbd_xterm_mod(shift, alt, ctrl);
     int special;
     char ch;
     int n;
 
     if (scan == SC_X && ascii == 0 && alt && shift) {
-        keyboard_requested_quit = 1;
+        kbd_requested_quit = 1;
         return 0;
     }
 
@@ -310,7 +310,7 @@ keyboard_key_to_seq(uint16_t key, uint8_t flags, unsigned int modes, char *seq)
         return 0;
     }
 
-    if ((n = keyboard_keypad_key_to_seq(key, modes, seq))) {
+    if ((n = kbd_keypad_key_to_seq(key, modes, seq))) {
         return n;
     }
 
@@ -318,12 +318,12 @@ keyboard_key_to_seq(uint16_t key, uint8_t flags, unsigned int modes, char *seq)
         /* Ctrl+2, Ctrl+@ and Ctrl+Space send NUL, like xterm */
         ascii = 0;
     } else if ((ascii == 0 || ascii == 0xe0) && scan != 0) {
-        if ((special = keyboard_find_special_key(scan)) != KEY_NONE) {
-            return keyboard_special_key_to_seq(special, xterm_mod, modes, seq);
+        if ((special = kbd_find_special_key(scan)) != KEY_NONE) {
+            return kbd_special_key_to_seq(special, xterm_mod, modes, seq);
         }
 
-        if ((ch = keyboard_find_alt_key(scan, shift))) {
-            return keyboard_alt_key_to_seq(ch, ctrl, seq);
+        if ((ch = kbd_find_alt_key(scan, shift))) {
+            return kbd_alt_key_to_seq(ch, ctrl, seq);
         }
 
         return 0;

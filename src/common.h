@@ -123,15 +123,15 @@ const uint8_t far *font_find_glyph_in_font(vt_rune_t, int);
 const uint8_t far *font_find_glyph(vt_rune_t, int);
 void font_init(void);
 
-/* keyboard.c */
+/* kbd.c */
 
-#define KEYBOARD_SEQ_MAX 16
+#define KBD_SEQ_MAX 16
 
-extern int keyboard_requested_quit;
+extern int kbd_requested_quit;
 
-int keyboard_pending(void);
-int keyboard_read_key(uint16_t *, uint8_t *);
-int keyboard_key_to_seq(uint16_t, uint8_t, unsigned int, char *);
+int kbd_pending(void);
+int kbd_read_key(uint16_t *, uint8_t *);
+int kbd_key_to_seq(uint16_t, uint8_t, unsigned int, char *);
 
 /* rune.c */
 

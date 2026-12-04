@@ -68,7 +68,7 @@ util_idle(void)
 {
     _disable();
 
-    if (uart_pending() || keyboard_pending()) {
+    if (uart_pending() || kbd_pending()) {
         _enable();
         return;
     }
