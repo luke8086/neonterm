@@ -219,6 +219,7 @@ main(int argc, char *argv[])
     vga_init();
     font_init();
     colors_init();
+    kbd_init();
 
     config_load(argv[0]);
 

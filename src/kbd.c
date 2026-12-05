@@ -8,6 +8,7 @@
 #include <ctype.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "./common.h"
 
@@ -71,6 +72,12 @@ enum {
     KBD_STATE_UNICODE
 };
 
+enum {
+    KBD_SHORTCUT_ACTION_EXIT,
+    KBD_SHORTCUT_ACTION_UNICODE_ENTRY,
+    KBD_SHORTCUT_ACTION_RUNE
+};
+
 typedef struct {
     uint8_t scan;
     uint8_t key;
@@ -82,6 +89,14 @@ typedef struct {
     char normal_ch;
     char shifted_ch;
 } kbd_char_key_st;
+
+typedef struct {
+    uint8_t scan;
+    uint16_t mods;
+    uint8_t action;
+    uint8_t len;
+    char text[8];
+} kbd_shortcut_st;
 
 static const kbd_special_key_st kbd_special_keys[] = {
     { 0x48, KEY_UP },     { 0x8d, KEY_UP },     { 0x98, KEY_UP },
@@ -156,6 +171,8 @@ int kbd_requested_quit;
 
 static int kbd_state = KBD_STATE_NORMAL;
 static vt_rune_t kbd_unicode_code_entered;
+static kbd_shortcut_st kbd_shortcuts[64];
+static int kbd_shortcuts_count;
 
 int
 kbd_pending(void)
@@ -360,6 +377,52 @@ kbd_key_to_seq(uint16_t key, uint16_t flags, unsigned int modes, char *seq)
     return n;
 }
 
+static int
+kbd_add_shortcut(uint8_t scan, uint16_t mods, uint8_t action, const char *text, size_t len)
+{
+    kbd_shortcut_st *shortcut;
+
+    if (kbd_shortcuts_count == COUNT_OF(kbd_shortcuts)) {
+        return 0;
+    }
+
+    shortcut = &kbd_shortcuts[kbd_shortcuts_count++];
+    shortcut->scan = scan;
+    shortcut->mods = mods;
+    shortcut->action = action;
+    shortcut->len = (uint8_t)len;
+    memcpy(shortcut->text, text, len);
+
+    return 1;
+}
+
+static const kbd_shortcut_st *
+kbd_find_shortcut(uint8_t scan, uint16_t flags)
+{
+    uint16_t mods = flags & (MOD_CTRL | MOD_LALT | MOD_RALT);
+    int i;
+
+    /* Shortcuts store either Shift as left Shift */
+    if (flags & (MOD_LSHIFT | MOD_RSHIFT)) {
+        mods |= MOD_LSHIFT;
+    }
+
+    for (i = 0; i < COUNT_OF(kbd_alt_keys); ++i) {
+        if (kbd_alt_keys[i].alted_scan == scan) {
+            scan = kbd_alt_keys[i].normal_scan;
+            break;
+        }
+    }
+
+    for (i = 0; i < kbd_shortcuts_count; ++i) {
+        if (kbd_shortcuts[i].scan == scan && kbd_shortcuts[i].mods == mods) {
+            return &kbd_shortcuts[i];
+        }
+    }
+
+    return NULL;
+}
+
 static void
 kbd_unicode_start(void)
 {
@@ -396,11 +459,10 @@ kbd_handle_key(vt_term_st *vt_term, uint16_t key, uint16_t flags, unsigned int m
     char seq[16];
     uint8_t scan = key >> 8;
     uint8_t ascii = key & 0xff;
-    int shift = (flags & (MOD_LSHIFT | MOD_RSHIFT)) != 0;
-    int alt = (flags & MOD_ALT) != 0;
+    const kbd_shortcut_st *shortcut = kbd_find_shortcut(scan, flags);
     int n;
 
-    if (scan == SC_X && ascii == 0 && alt && shift) {
+    if (shortcut && shortcut->action == KBD_SHORTCUT_ACTION_EXIT) {
         kbd_requested_quit = 1;
         return;
     }
@@ -410,8 +472,13 @@ kbd_handle_key(vt_term_st *vt_term, uint16_t key, uint16_t flags, unsigned int m
         return;
     }
 
-    if (scan == SC_U && ascii == 0 && alt && shift) {
+    if (shortcut && shortcut->action == KBD_SHORTCUT_ACTION_UNICODE_ENTRY) {
         kbd_unicode_start();
+        return;
+    }
+
+    if (shortcut && shortcut->action == KBD_SHORTCUT_ACTION_RUNE) {
+        vt_tty_write(vt_term, shortcut->text, shortcut->len);
         return;
     }
 
@@ -429,4 +496,11 @@ kbd_process(vt_term_st *vt_term, unsigned int modes)
     while (!kbd_requested_quit && kbd_read_key(&key, &flags)) {
         kbd_handle_key(vt_term, key, flags, modes);
     }
+}
+
+void
+kbd_init(void)
+{
+    kbd_add_shortcut(SC_X, MOD_LALT | MOD_LSHIFT, KBD_SHORTCUT_ACTION_EXIT, "", 0);
+    kbd_add_shortcut(SC_U, MOD_LALT | MOD_LSHIFT, KBD_SHORTCUT_ACTION_UNICODE_ENTRY, "", 0);
 }
