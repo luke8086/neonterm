@@ -77,10 +77,11 @@ typedef struct {
 } kbd_special_key_st;
 
 typedef struct {
-    uint8_t scan;
-    char normal;
-    char shifted;
-} kbd_alt_key_st;
+    uint8_t normal_scan;
+    uint8_t alted_scan;
+    char normal_ch;
+    char shifted_ch;
+} kbd_char_key_st;
 
 static const kbd_special_key_st kbd_special_keys[] = {
     { 0x48, KEY_UP },     { 0x8d, KEY_UP },     { 0x98, KEY_UP },
@@ -97,58 +98,58 @@ static const kbd_special_key_st kbd_special_keys[] = {
     { 0x0f, KEY_BACKTAB }
 };
 
-static const kbd_alt_key_st kbd_alt_keys[] = {
-    { 0x01, '\033', '\033' },
-    { 0x0e, '\177', '\177' },
-    { 0x10, 'q', 'Q' },
-    { 0x11, 'w', 'W' },
-    { 0x12, 'e', 'E' },
-    { 0x13, 'r', 'R' },
-    { 0x14, 't', 'T' },
-    { 0x15, 'y', 'Y' },
-    { 0x16, 'u', 'U' },
-    { 0x17, 'i', 'I' },
-    { 0x18, 'o', 'O' },
-    { 0x19, 'p', 'P' },
-    { 0x1a, '[', '{' },
-    { 0x1b, ']', '}' },
-    { 0x1c, '\r', '\r' },
-    { 0x1e, 'a', 'A' },
-    { 0x1f, 's', 'S' },
-    { 0x20, 'd', 'D' },
-    { 0x21, 'f', 'F' },
-    { 0x22, 'g', 'G' },
-    { 0x23, 'h', 'H' },
-    { 0x24, 'j', 'J' },
-    { 0x25, 'k', 'K' },
-    { 0x26, 'l', 'L' },
-    { 0x27, ';', ':' },
-    { 0x28, '\'', '"' },
-    { 0x29, '`', '~' },
-    { 0x2b, '\\', '|' },
-    { 0x2c, 'z', 'Z' },
-    { 0x2d, 'x', 'X' },
-    { 0x2e, 'c', 'C' },
-    { 0x2f, 'v', 'V' },
-    { 0x30, 'b', 'B' },
-    { 0x31, 'n', 'N' },
-    { 0x32, 'm', 'M' },
-    { 0x33, ',', '<' },
-    { 0x34, '.', '>' },
-    { 0x35, '/', '?' },
-    { 0x78, '1', '!' },
-    { 0x79, '2', '@' },
-    { 0x7a, '3', '#' },
-    { 0x7b, '4', '$' },
-    { 0x7c, '5', '%' },
-    { 0x7d, '6', '^' },
-    { 0x7e, '7', '&' },
-    { 0x7f, '8', '*' },
-    { 0x80, '9', '(' },
-    { 0x81, '0', ')' },
-    { 0x82, '-', '_' },
-    { 0x83, '=', '+' },
-    { 0xa5, '\t', '\t' }
+static const kbd_char_key_st kbd_alt_keys[] = {
+    { 0x01, 0x01, '\033', '\033' },
+    { 0x0e, 0x0e, '\177', '\177' },
+    { 0x10, 0x10, 'q', 'Q' },
+    { 0x11, 0x11, 'w', 'W' },
+    { 0x12, 0x12, 'e', 'E' },
+    { 0x13, 0x13, 'r', 'R' },
+    { 0x14, 0x14, 't', 'T' },
+    { 0x15, 0x15, 'y', 'Y' },
+    { 0x16, 0x16, 'u', 'U' },
+    { 0x17, 0x17, 'i', 'I' },
+    { 0x18, 0x18, 'o', 'O' },
+    { 0x19, 0x19, 'p', 'P' },
+    { 0x1a, 0x1a, '[', '{' },
+    { 0x1b, 0x1b, ']', '}' },
+    { 0x1c, 0x1c, '\r', '\r' },
+    { 0x1e, 0x1e, 'a', 'A' },
+    { 0x1f, 0x1f, 's', 'S' },
+    { 0x20, 0x20, 'd', 'D' },
+    { 0x21, 0x21, 'f', 'F' },
+    { 0x22, 0x22, 'g', 'G' },
+    { 0x23, 0x23, 'h', 'H' },
+    { 0x24, 0x24, 'j', 'J' },
+    { 0x25, 0x25, 'k', 'K' },
+    { 0x26, 0x26, 'l', 'L' },
+    { 0x27, 0x27, ';', ':' },
+    { 0x28, 0x28, '\'', '"' },
+    { 0x29, 0x29, '`', '~' },
+    { 0x2b, 0x2b, '\\', '|' },
+    { 0x2c, 0x2c, 'z', 'Z' },
+    { 0x2d, 0x2d, 'x', 'X' },
+    { 0x2e, 0x2e, 'c', 'C' },
+    { 0x2f, 0x2f, 'v', 'V' },
+    { 0x30, 0x30, 'b', 'B' },
+    { 0x31, 0x31, 'n', 'N' },
+    { 0x32, 0x32, 'm', 'M' },
+    { 0x33, 0x33, ',', '<' },
+    { 0x34, 0x34, '.', '>' },
+    { 0x35, 0x35, '/', '?' },
+    { 0x02, 0x78, '1', '!' },
+    { 0x03, 0x79, '2', '@' },
+    { 0x04, 0x7a, '3', '#' },
+    { 0x05, 0x7b, '4', '$' },
+    { 0x06, 0x7c, '5', '%' },
+    { 0x07, 0x7d, '6', '^' },
+    { 0x08, 0x7e, '7', '&' },
+    { 0x09, 0x7f, '8', '*' },
+    { 0x0a, 0x80, '9', '(' },
+    { 0x0b, 0x81, '0', ')' },
+    { 0x0c, 0x82, '-', '_' },
+    { 0x0d, 0x83, '=', '+' },
+    { 0x0f, 0xa5, '\t', '\t' }
 };
 
 int kbd_requested_quit;
@@ -244,15 +245,15 @@ kbd_special_key_to_seq(int key, int xterm_mod, unsigned int modes, char *seq)
 }
 
 static char
-kbd_find_alt_key(uint8_t scan, int shifted)
+kbd_find_ch(uint8_t scan, int shifted)
 {
     int i;
 
     for (i = 0; i < COUNT_OF(kbd_alt_keys); ++i) {
-        if (kbd_alt_keys[i].scan == scan) {
+        if (kbd_alt_keys[i].alted_scan == scan) {
             return shifted
-                ? kbd_alt_keys[i].shifted
-                : kbd_alt_keys[i].normal;
+                ? kbd_alt_keys[i].shifted_ch
+                : kbd_alt_keys[i].normal_ch;
         }
     }
 
@@ -332,7 +333,7 @@ kbd_key_to_seq(uint16_t key, uint16_t flags, unsigned int modes, char *seq)
             return kbd_special_key_to_seq(special, xterm_mod, modes, seq);
         }
 
-        if ((ch = kbd_find_alt_key(scan, shift))) {
+        if ((ch = kbd_find_ch(scan, shift))) {
             return kbd_alt_key_to_seq(ch, ctrl, seq);
         }
 
