@@ -15,7 +15,12 @@ enum {
     MOD_RSHIFT = 0x01,
     MOD_LSHIFT = 0x02,
     MOD_CTRL   = 0x04,
-    MOD_ALT    = 0x08
+    MOD_ALT    = 0x08,
+    MOD_CAPS   = 0x40,
+    MOD_LCTRL  = 0x100,
+    MOD_LALT   = 0x200,
+    MOD_RCTRL  = 0x400,
+    MOD_RALT   = 0x800
 };
 
 enum {
@@ -161,14 +166,14 @@ kbd_pending(void)
 }
 
 static int
-kbd_read_key(uint16_t *key, uint8_t *flags)
+kbd_read_key(uint16_t *key, uint16_t *flags)
 {
     if (!kbd_pending()) {
         return 0;
     }
 
     *key = _bios_keybrd(_NKEYBRD_READ);
-    *flags = (uint8_t)_bios_keybrd(_NKEYBRD_SHIFTSTATUS);
+    *flags = _bios_keybrd(_NKEYBRD_SHIFTSTATUS);
 
     return 1;
 }
@@ -298,7 +303,7 @@ kbd_keypad_key_to_seq(uint16_t key, unsigned int modes, char *seq)
 }
 
 static int
-kbd_key_to_seq(uint16_t key, uint8_t flags, unsigned int modes, char *seq)
+kbd_key_to_seq(uint16_t key, uint16_t flags, unsigned int modes, char *seq)
 {
     uint8_t scan = key >> 8;
     uint8_t ascii = key & 0xff;
@@ -385,7 +390,7 @@ kbd_unicode_handle_key(vt_term_st *vt_term, uint8_t ascii)
 }
 
 static void
-kbd_handle_key(vt_term_st *vt_term, uint16_t key, uint8_t flags, unsigned int modes)
+kbd_handle_key(vt_term_st *vt_term, uint16_t key, uint16_t flags, unsigned int modes)
 {
     char seq[16];
     uint8_t scan = key >> 8;
@@ -418,7 +423,7 @@ void
 kbd_process(vt_term_st *vt_term, unsigned int modes)
 {
     uint16_t key;
-    uint8_t flags;
+    uint16_t flags;
 
     while (!kbd_requested_quit && kbd_read_key(&key, &flags)) {
         kbd_handle_key(vt_term, key, flags, modes);
