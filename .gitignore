@@ -2,5 +2,5 @@
 /neonterm.exe
 /NEONTERM.EXE
 /tmp/*
-debug.log
-DEBUG.LOG
+neonterm.log
+NEONTERM.LOG

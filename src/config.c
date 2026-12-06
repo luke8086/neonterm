@@ -157,21 +157,26 @@ config_handle(void *user, const char *section, const char *name, const char *val
 void
 config_load(const char *exe_path)
 {
+    static char log_path[_MAX_PATH];
     char drive[_MAX_DRIVE];
     char dir[_MAX_DIR];
-    char path[_MAX_PATH];
+    char ini_path[_MAX_PATH];
     int err;
 
     config_set_defaults();
 
     _splitpath(exe_path, drive, dir, NULL, NULL);
-    _makepath(path, drive, dir, "NEONTERM.INI", NULL);
 
-    err = ini_parse(path, config_handle, NULL);
+    _makepath(log_path, drive, dir, "NEONTERM.LOG", NULL);
+    config.log_path = log_path;
+
+    _makepath(ini_path, drive, dir, "NEONTERM.INI", NULL);
+
+    err = ini_parse(ini_path, config_handle, NULL);
 
     if (err > 0) {
-        util_abort("%s: invalid setting on line %d\n", path, err);
+        util_abort("%s: invalid setting on line %d\n", ini_path, err);
     } else if (err < 0 && err != -1) {
-        util_abort("%s: cannot read the file\n", path);
+        util_abort("%s: cannot read the file\n", ini_path);
     }
 }
