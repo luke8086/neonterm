@@ -145,7 +145,7 @@ config_handle(void *user, const char *section, const char *name, const char *val
         }
     }
 
-    if (stricmp(section, "shortcuts") == 0) {
+    if (stricmp(section, "keymap") == 0) {
         return kbd_parse_shortcut(name, value);
     }
 
