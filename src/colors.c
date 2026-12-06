@@ -14,25 +14,6 @@ uint8_t colors_table[256] = {
      0,  4,  2,  6,  1,  5,  3,  7,  8, 12, 10, 14,  9, 13, 11, 15,
 };
 
-static const uint8_t colors_vga[16][3] = {
-    { 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0xaa },
-    { 0x00, 0xaa, 0x00 },
-    { 0x00, 0xaa, 0xaa },
-    { 0xaa, 0x00, 0x00 },
-    { 0xaa, 0x00, 0xaa },
-    { 0xaa, 0x55, 0x00 },
-    { 0xaa, 0xaa, 0xaa },
-    { 0x55, 0x55, 0x55 },
-    { 0x55, 0x55, 0xff },
-    { 0x55, 0xff, 0x55 },
-    { 0x55, 0xff, 0xff },
-    { 0xff, 0x55, 0x55 },
-    { 0xff, 0x55, 0xff },
-    { 0xff, 0xff, 0x55 },
-    { 0xff, 0xff, 0xff },
-};
-
 /* Colors 16-255, taken from xterm's 256colres.h */
 static const uint8_t colors_xterm_palette[240][3] = {
     { 0x00, 0x00, 0x00 },
@@ -292,13 +273,13 @@ colors_dist(const uint8_t rgb1[3], const uint8_t rgb2[3])
 }
 
 static uint8_t
-colors_nearest(const uint8_t rgb[3], const uint8_t palette[16][3])
+colors_nearest(const uint8_t rgb[3])
 {
     uint32_t dist, best_dist = 0xFFFFFFFFUL;
     int i, best = 0;
 
     for (i = 0; i < 16; ++i) {
-        dist = colors_dist(rgb, palette[i]);
+        dist = colors_dist(rgb, config.colors[i]);
 
         if (dist < best_dist) {
             best_dist = dist;
@@ -306,17 +287,7 @@ colors_nearest(const uint8_t rgb[3], const uint8_t palette[16][3])
         }
     }
 
-    return (uint8_t)best;
-}
-
-void
-colors_update_table(const uint8_t palette[16][3])
-{
-    int i;
-
-    for (i = 0; i < 240; ++i) {
-        colors_table[16 + i] = colors_nearest(colors_xterm_palette[i], palette);
-    }
+    return colors_table[best];
 }
 
 void
@@ -349,5 +320,7 @@ colors_init(void)
         vga_set_color(colors_table[i], rgb[0], rgb[1], rgb[2]);
     }
 
-    colors_update_table(colors_vga);
+    for (i = 0; i < 240; ++i) {
+        colors_table[16 + i] = colors_nearest(colors_xterm_palette[i]);
+    }
 }
