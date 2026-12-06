@@ -26,6 +26,16 @@ enum {
     CELL_INVALID = 0xFFFF,
 };
 
+static const char welcome_msg[] =
+    "Welcome to NeonTerm!\r\n"
+    "\r\n"
+    "After connecting to the host, remember to:\r\n"
+    "- Set: TERM=xterm-256color\r\n"
+    "- Run: stty rows 34 cols 80\r\n"
+    "\r\n"
+    "In case of any issues, check the Q/A on luke8086.dev/neonterm\r\n"
+    "\r\n";
+
 static vt_cell_st *cells;
 
 static unsigned int term_modes;
@@ -244,6 +254,7 @@ main(int argc, char *argv[])
     vt_config.scroll = scroll;
 
     vt_term = vt_init(&vt_config);
+    vt_write(vt_term, welcome_msg, (int)sizeof(welcome_msg) - 1);
     draw(vt_term);
 
     for (;;) {
