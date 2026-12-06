@@ -216,13 +216,12 @@ main(int argc, char *argv[])
     signal(SIGINT, SIG_IGN);
     signal(SIGBREAK, SIG_IGN);
 
+    config_load(argv[0]);
+
     vga_init();
     font_init();
     colors_init();
     kbd_init();
-
-    config_load(argv[0]);
-
     uart_init();
 
     cells = util_calloc(TERM_ROWS * TERM_COLS, sizeof(*cells));

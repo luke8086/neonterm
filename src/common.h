@@ -99,6 +99,7 @@ typedef struct {
 
     uint8_t fg_color;
     uint8_t bg_color;
+    uint8_t (*colors)[3];
 } config_st;
 
 extern config_st config;

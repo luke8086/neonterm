@@ -16,12 +16,32 @@
 
 config_st config;
 
+static uint8_t config_colors[16][3] = {
+    { 0x00, 0x00, 0x00 },
+    { 0xaa, 0x00, 0x00 },
+    { 0x00, 0xaa, 0x00 },
+    { 0xaa, 0x55, 0x00 },
+    { 0x00, 0x00, 0xaa },
+    { 0xaa, 0x00, 0xaa },
+    { 0x00, 0xaa, 0xaa },
+    { 0xaa, 0xaa, 0xaa },
+    { 0x55, 0x55, 0x55 },
+    { 0xff, 0x55, 0x55 },
+    { 0x55, 0xff, 0x55 },
+    { 0xff, 0xff, 0x55 },
+    { 0x55, 0x55, 0xff },
+    { 0xff, 0x55, 0xff },
+    { 0x55, 0xff, 0xff },
+    { 0xff, 0xff, 0xff },
+};
+
 static void
 config_set_defaults(void)
 {
     config.uart_baud_rate = 115200L;
     config.fg_color = 7;
     config.bg_color = 0;
+    config.colors = config_colors;
 }
 
 static int
@@ -55,9 +75,8 @@ config_parse_color_index(const char *value, uint8_t *color)
 }
 
 static int
-config_parse_color_rgb(const char *value, int color_index)
+config_parse_color_rgb(const char *value, uint8_t rgb[3])
 {
-    uint8_t rgb[3];
     char hex[3];
     int i;
 
@@ -78,8 +97,6 @@ config_parse_color_rgb(const char *value, int color_index)
         hex[1] = value[2 + i * 2];
         rgb[i] = (uint8_t)strtol(hex, NULL, 16);
     }
-
-    vga_set_color(colors_table[color_index], rgb[0], rgb[1], rgb[2]);
 
     return 1;
 }
@@ -124,7 +141,7 @@ config_handle(void *user, const char *section, const char *name, const char *val
         }
 
         if ((color_index = config_parse_color_key(name)) >= 0) {
-            return config_parse_color_rgb(value, color_index);
+            return config_parse_color_rgb(value, config.colors[color_index]);
         }
     }
 

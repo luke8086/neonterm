@@ -341,5 +341,13 @@ colors_get(const vt_cell_st *cell, unsigned int term_modes, uint8_t *fg, uint8_t
 void
 colors_init(void)
 {
+    const uint8_t *rgb;
+    int i;
+
+    for (i = 0; i < 16; ++i) {
+        rgb = config.colors[i];
+        vga_set_color(colors_table[i], rgb[0], rgb[1], rgb[2]);
+    }
+
     colors_update_table(colors_vga);
 }
