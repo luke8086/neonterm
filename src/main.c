@@ -104,18 +104,18 @@ invalidate_cells(void)
 }
 
 static void
-tty_write_raw(const char *s, size_t n)
+on_tty_write_raw(const char *s, size_t n)
 {
     uart_write(s, n);
 }
 
 static void
-bell(void)
+on_bell(void)
 {
 }
 
 static void
-draw_cursor(int cx, int cy, vt_cell_st g, int ox, int oy, vt_cell_st og)
+on_draw_cursor(int cx, int cy, vt_cell_st g, int ox, int oy, vt_cell_st og)
 {
     int style = (term_modes & VT_MODE_HIDE) ? CURSOR_NONE : term_cursor_style;
 
@@ -131,7 +131,7 @@ draw_cursor(int cx, int cy, vt_cell_st g, int ox, int oy, vt_cell_st og)
 }
 
 static void
-draw_line(vt_cell_st *line, int x1, int y, int x2)
+on_draw_line(vt_cell_st *line, int x1, int y, int x2)
 {
     vt_cell_st *shown = &cells[y * TERM_COLS];
     int x;
@@ -145,12 +145,12 @@ draw_line(vt_cell_st *line, int x1, int y, int x2)
 }
 
 static void
-finish_draw(void)
+on_finish_draw(void)
 {
 }
 
 static void
-scroll(int top, int bot, int n)
+on_scroll(int top, int bot, int n)
 {
     int rows = bot - top + 1;
     int dst = (n > 0) ? top : top - n;
@@ -164,7 +164,7 @@ scroll(int top, int bot, int n)
 }
 
 static int
-set_cursor(int cursor)
+on_set_cursor(int cursor)
 {
     /* DECSCUSR: 0-2 block, 3-4 underline, 5-6 bar (drawn as underline) */
 
@@ -178,7 +178,7 @@ set_cursor(int cursor)
 }
 
 static void
-set_mode(int set, unsigned int flags)
+on_set_mode(int set, unsigned int flags)
 {
     if (set) {
         term_modes |= flags;
@@ -192,7 +192,7 @@ set_mode(int set, unsigned int flags)
 }
 
 static int
-start_draw(void)
+on_start_draw(void)
 {
     return 1;
 }
@@ -243,15 +243,15 @@ main(int argc, char *argv[])
     vt_config.abort = util_abort;
     vt_config.debug = util_debug;
     vt_config.wcwidth = rune_width;
-    vt_config.tty_write_raw = tty_write_raw;
-    vt_config.bell = bell;
-    vt_config.draw_cursor = draw_cursor;
-    vt_config.draw_line = draw_line;
-    vt_config.finish_draw = finish_draw;
-    vt_config.set_cursor = set_cursor;
-    vt_config.set_mode = set_mode;
-    vt_config.start_draw = start_draw;
-    vt_config.scroll = scroll;
+    vt_config.tty_write_raw = on_tty_write_raw;
+    vt_config.bell = on_bell;
+    vt_config.draw_cursor = on_draw_cursor;
+    vt_config.draw_line = on_draw_line;
+    vt_config.finish_draw = on_finish_draw;
+    vt_config.set_cursor = on_set_cursor;
+    vt_config.set_mode = on_set_mode;
+    vt_config.start_draw = on_start_draw;
+    vt_config.scroll = on_scroll;
 
     vt_term = vt_init(&vt_config);
     vt_write(vt_term, welcome_msg, (int)sizeof(welcome_msg) - 1);
