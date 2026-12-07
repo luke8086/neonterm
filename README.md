@@ -21,6 +21,10 @@
   [ucs-fonts](https://www.cl.cam.ac.uk/~mgk25/ucs-fonts.html)
   (public domain)
 
+- Fonts in [vendor/unifont](vendor/unifont) have been obtained from
+  [GNU Unifont](https://unifoundry.com/unifont/) at version 15.1.05
+  ([LICENSE](licenses/UNIFONT.TXT))
+
 - Solarized color theme in [NEONTERM.INI](NEONTERM.INI) has been obtained
   from [Solarized](https://github.com/altercation/solarized)
   ([LICENSE](licenses/THEMES.TXT))
