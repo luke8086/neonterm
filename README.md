@@ -25,6 +25,10 @@
   [GNU Unifont](https://unifoundry.com/unifont/) at version 15.1.05
   ([LICENSE](licenses/UNIFONT.TXT))
 
+- Fonts in [vendor/cozette](vendor/cozette) have been obtained from
+  [Cozette](https://github.com/the-moonwitch/Cozette) at version 1.30.0
+  ([LICENSE](licenses/COZETTE.TXT))
+
 - Solarized color theme in [NEONTERM.INI](NEONTERM.INI) has been obtained
   from [Solarized](https://github.com/altercation/solarized)
   ([LICENSE](licenses/THEMES.TXT))
