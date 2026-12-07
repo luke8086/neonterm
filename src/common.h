@@ -114,8 +114,12 @@ enum {
 };
 
 enum {
-    FONT_NORMAL,
-    FONT_NORMAL_AUX,
+    FONT_NORMAL_0,
+    FONT_NORMAL_1,
+    FONT_NORMAL_2,
+    FONT_NORMAL_3,
+    FONT_NORMAL_4,
+    FONT_NORMAL_5,
     FONT_BOLD,
     FONT_EMOJI,
 };

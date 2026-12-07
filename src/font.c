@@ -9,10 +9,15 @@
 #include <stdint.h>
 
 #include "./common.h"
-#include "../vendor/terminus/ter-u14n.h"
-#include "../vendor/terminus/ter-u14b.h"
-#include "../vendor/mona/mona12em.h"
+
+#include "../vendor/cozette/cozette.h"
+#include "../vendor/fixed/6x12.h"
+#include "../vendor/fixed/6x13.h"
 #include "../vendor/fixed/8x13.h"
+#include "../vendor/mona/mona12em.h"
+#include "../vendor/terminus/ter-u14b.h"
+#include "../vendor/terminus/ter-u14n.h"
+#include "../vendor/unifont/unifont.h"
 
 typedef struct {
     const uint32_t far *codes;
@@ -32,6 +37,30 @@ static const font_st fonts[] = {
         font_fixed_8x13_codes,
         COUNT_OF(font_fixed_8x13_codes),
         font_fixed_8x13_glyphs,
+        FONT_HEIGHT,
+    },
+    {
+        font_unifont_codes,
+        COUNT_OF(font_unifont_codes),
+        font_unifont_glyphs,
+        FONT_HEIGHT,
+    },
+    {
+        font_fixed_6x13_codes,
+        COUNT_OF(font_fixed_6x13_codes),
+        font_fixed_6x13_glyphs,
+        FONT_HEIGHT,
+    },
+    {
+        font_fixed_6x12_codes,
+        COUNT_OF(font_fixed_6x12_codes),
+        font_fixed_6x12_glyphs,
+        FONT_HEIGHT,
+    },
+    {
+        font_cozette_codes,
+        COUNT_OF(font_cozette_codes),
+        font_cozette_glyphs,
         FONT_HEIGHT,
     },
     {
@@ -83,6 +112,7 @@ const uint8_t far *
 font_find_glyph(vt_rune_t u, int bold)
 {
     const uint8_t far *glyph = NULL;
+    int i;
 
     if (u < FONT_GLYPHS_DIRECT_COUNT) {
         glyph = font_glyphs_direct[bold][u];
@@ -96,16 +126,16 @@ font_find_glyph(vt_rune_t u, int bold)
         glyph = font_find_glyph_in_font(u, FONT_BOLD);
     }
 
-    if (!glyph) {
-        glyph = font_find_glyph_in_font(u, FONT_NORMAL);
+    for (i = FONT_NORMAL_0; !glyph && i <= FONT_NORMAL_5; ++i) {
+        glyph = font_find_glyph_in_font(u, i);
+    }
+
+    if (!glyph && rune_width(u) == 0) {
+        glyph = font_find_glyph_in_font(' ', FONT_NORMAL_0);
     }
 
     if (!glyph) {
-        glyph = font_find_glyph_in_font(u, FONT_NORMAL_AUX);
-    }
-
-    if (!glyph) {
-        glyph = font_find_glyph_in_font(0xFFFD, FONT_NORMAL);
+        glyph = font_find_glyph_in_font(0xFFFD, FONT_NORMAL_0);
     }
 
     return glyph;
@@ -114,9 +144,15 @@ font_find_glyph(vt_rune_t u, int bold)
 int
 font_has_glyph(vt_rune_t u)
 {
-    return font_find_glyph_in_font(u, FONT_NORMAL) != NULL ||
-        font_find_glyph_in_font(u, FONT_NORMAL_AUX) != NULL ||
-        font_find_glyph_in_font(u, FONT_EMOJI) != NULL;
+    int i;
+
+    for (i = FONT_NORMAL_0; i <= FONT_NORMAL_5; ++i) {
+        if (font_find_glyph_in_font(u, i)) {
+            return 1;
+        }
+    }
+
+    return font_find_glyph_in_font(u, FONT_EMOJI) != NULL;
 }
 
 void

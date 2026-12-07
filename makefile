@@ -26,7 +26,7 @@ build\main.obj: src\main.c src\common.h src\vt.h
 build\bios.obj: src\bios.c src\common.h src\vt.h
 build\colors.obj: src\colors.c src\common.h src\vt.h
 build\config.obj: src\config.c src\common.h src\vt.h vendor\inih\ini.h
-build\font.obj: src\font.c src\common.h src\vt.h vendor\terminus\ter-u14n.h vendor\terminus\ter-u14b.h vendor\mona\mona12em.h vendor\fixed\8x13.h
+build\font.obj: src\font.c src\common.h src\vt.h vendor\terminus\ter-u14n.h vendor\terminus\ter-u14b.h vendor\mona\mona12em.h vendor\fixed\8x13.h vendor\unifont\unifont.h vendor\fixed\6x13.h vendor\fixed\6x12.h vendor\cozette\cozette.h
 build\kbd.obj: src\kbd.c src\common.h src\vt.h
 build\rune.obj: src\rune.c src\common.h src\vt.h
 build\uart.obj: src\uart.c src\common.h src\vt.h
