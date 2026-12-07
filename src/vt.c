@@ -713,9 +713,8 @@ tdefcolor(vt_term_st *term, const int *attr, int *npar, int l)
     switch (attr[*npar + 1]) {
     case 2: /* direct color in RGB space, unsupported */
         if (*npar + 4 >= l) {
-            term->config.debug(
-                "erresc(38): Incorrect number of parameters (%d)\n",
-                *npar);
+            term->config.debug("vt: Missing parameters in SGR %d\n",
+                attr[*npar]);
             break;
         }
         /* eat up the "r;g;b" parameters */
@@ -723,14 +722,13 @@ tdefcolor(vt_term_st *term, const int *attr, int *npar, int l)
         break;
     case 5: /* indexed color */
         if (*npar + 2 >= l) {
-            term->config.debug(
-                "erresc(38): Incorrect number of parameters (%d)\n",
-                *npar);
+            term->config.debug("vt: Missing parameters in SGR %d\n",
+                attr[*npar]);
             break;
         }
         *npar += 2;
         if (!BETWEEN(attr[*npar], 0, 255))
-            term->config.debug("erresc: bad fgcolor %d\n", attr[*npar]);
+            term->config.debug("vt: Bad SGR colour index %d\n", attr[*npar]);
         else
             idx = attr[*npar];
         break;
@@ -739,7 +737,8 @@ tdefcolor(vt_term_st *term, const int *attr, int *npar, int l)
     case 3: /* direct color in CMY space */
     case 4: /* direct color in CMYK space */
     default:
-        term->config.debug("erresc(38): gfx attr %d unknown\n", attr[*npar]);
+        term->config.debug("vt: Unknown SGR %d colour type %d\n",
+            attr[*npar], attr[*npar + 1]);
         break;
     }
 
@@ -842,9 +841,7 @@ tsetattr(vt_term_st *term, const int *attr, int l)
             } else if (BETWEEN(attr[i], 100, 107)) {
                 term->c.attr.bg = attr[i] - 100 + 8;
             } else {
-                term->config.debug(
-                    "erresc(default): gfx attr %d unknown\n",
-                    attr[i]);
+                term->config.debug("vt: Unknown SGR %d in ", attr[i]);
                 csidump(term);
             }
             break;
@@ -938,7 +935,7 @@ tsetmode(vt_term_st *term, int priv, int set, const int *args, int narg)
                 break;
             default:
                 term->config.debug(
-                    "erresc: unknown private set/reset mode %d\n",
+                    "vt: Unknown DEC private mode %d\n",
                     *args);
                 break;
             }
@@ -959,7 +956,7 @@ tsetmode(vt_term_st *term, int priv, int set, const int *args, int narg)
                 break;
             default:
                 term->config.debug(
-                    "erresc: unknown set/reset mode %d\n",
+                    "vt: Unknown mode %d\n",
                     *args);
                 break;
             }
@@ -1192,7 +1189,7 @@ csihandle(vt_term_st *term)
     }
 
 unknown:
-    term->config.debug("erresc: unknown csi ");
+    term->config.debug("vt: Unknown CSI ");
     csidump(term);
 }
 
@@ -1264,7 +1261,7 @@ strhandle(vt_term_st *term)
         return;
     }
 
-    term->config.debug("erresc: unknown str ");
+    term->config.debug("vt: Unknown OSC ");
     strdump(term);
 }
 
@@ -1327,7 +1324,8 @@ tdeftran(vt_term_st *term, char ascii)
     char *p;
 
     if ((p = strchr(cs, ascii)) == NULL) {
-        term->config.debug("esc unhandled charset: ESC ( %c\n", ascii);
+        term->config.debug("vt: Unknown charset ESC %c %c\n",
+            "()*+"[term->icharset], ascii);
     } else {
         term->trantbl[term->icharset] = vcs[p - cs];
     }
@@ -1486,8 +1484,8 @@ eschandle(vt_term_st *term, unsigned char ascii)
             strhandle(term);
         break;
     default:
-        term->config.debug("erresc: unknown sequence ESC 0x%02X '%c'\n",
-            (unsigned char) ascii, isprint(ascii)? ascii:'.');
+        term->config.debug("vt: Unknown sequence ESC '%c' (0x%02X)\n",
+            isprint(ascii)? ascii:'.', (unsigned char) ascii);
         break;
     }
     return 1;
