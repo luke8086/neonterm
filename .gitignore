@@ -5,3 +5,4 @@
 /tmp/*
 neonterm.log
 NEONTERM.LOG
+__pycache__/
