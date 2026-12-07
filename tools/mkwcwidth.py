@@ -23,6 +23,15 @@ def get_libc():
     return libc
 
 
+def get_utf8_libc():
+    libc = get_libc()
+
+    if not libc.setlocale(LC_CTYPE, b"C.UTF-8"):
+        sys.exit("C.UTF-8 locale not available")
+
+    return libc
+
+
 def get_all_widths(libc):
     ret = [libc.wcwidth(chr(n)) for n in range(RUNE_COUNT)]
     ret = [(1 if w < 0 else w) for w in ret]
@@ -56,11 +65,7 @@ def print_ranges_table(name, ranges):
 
 
 def main():
-    libc = get_libc()
-
-    if not libc.setlocale(LC_CTYPE, b"C.UTF-8"):
-        sys.exit("mkwcwidth.py: C.UTF-8 locale not available")
-
+    libc = get_utf8_libc()
     all_widths = get_all_widths(libc)
 
     print_ranges_table("ranges_0", get_ranges_for_width(all_widths, 0))

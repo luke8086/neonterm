@@ -29,9 +29,9 @@ static const font_st fonts[] = {
         FONT_HEIGHT,
     },
     {
-        font_fixed_codes,
-        COUNT_OF(font_fixed_codes),
-        font_fixed_glyphs,
+        font_fixed_8x13_codes,
+        COUNT_OF(font_fixed_8x13_codes),
+        font_fixed_8x13_glyphs,
         FONT_HEIGHT,
     },
     {
