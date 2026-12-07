@@ -149,7 +149,7 @@ config_handle(void *user, const char *section, const char *name, const char *val
         return kbd_parse_shortcut(name, value);
     }
 
-    util_debug("config: unknown setting [%s] %s\n", section, name);
+    util_debug("config: Unknown setting [%s] %s\n", section, name);
 
     return 1;
 }

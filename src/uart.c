@@ -349,7 +349,7 @@ uart_write(const char *s, size_t n)
 
     for (i = 0; i < n; ++i) {
         if (!uart_write_data((uint8_t)s[i])) {
-            util_debug("uart: send timed out, dropped %u bytes\n",
+            util_debug("uart: Send timed out, dropped %u bytes\n",
                 (unsigned int)(n - i));
             return;
         }
