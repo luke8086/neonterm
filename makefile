@@ -44,9 +44,3 @@ neonterm.exe: $(OBJS)
 	%append build\neonterm.lnk name $@
 	%append build\neonterm.lnk file { $(OBJS) }
 	wlink @build\neonterm.lnk
-
-clean: .SYMBOLIC
-	-del build\*.obj
-	-del build\*.err
-	-del build\neonterm.lnk
-	-del neonterm.exe

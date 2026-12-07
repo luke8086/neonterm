@@ -1,6 +1,7 @@
 /build/*
 /neonterm.exe
 /NEONTERM.EXE
+/NEONTERM.ZIP
 /tmp/*
 neonterm.log
 NEONTERM.LOG
