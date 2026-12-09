@@ -38,14 +38,14 @@ static uint8_t config_colors[16][3] = {
 static void
 config_set_defaults(void)
 {
-    config.uart_baud_rate = 115200L;
+    config.serial_speed = 115200L;
     config.fg_color = 7;
     config.bg_color = 0;
     config.colors = config_colors;
 }
 
 static int
-config_parse_uart_baud_rate(const char *value, uint32_t *baud_rate)
+config_parse_serial_speed(const char *value, uint32_t *speed)
 {
     char *end;
     long n = strtol(value, &end, 10);
@@ -54,7 +54,7 @@ config_parse_uart_baud_rate(const char *value, uint32_t *baud_rate)
         return 0;
     }
 
-    *baud_rate = (uint32_t)n;
+    *speed = (uint32_t)n;
 
     return 1;
 }
@@ -127,8 +127,8 @@ config_handle(void *user, const char *section, const char *name, const char *val
 
     (void)user;
 
-    if (stricmp(section, "uart") == 0 && stricmp(name, "baud_rate") == 0) {
-        return config_parse_uart_baud_rate(value, &config.uart_baud_rate);
+    if (stricmp(section, "serial") == 0 && stricmp(name, "speed") == 0) {
+        return config_parse_serial_speed(value, &config.serial_speed);
     }
 
     if (stricmp(section, "colors") == 0) {

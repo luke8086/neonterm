@@ -299,7 +299,7 @@ uart_init(void)
 
     uart_set_fifo();
 
-    uart_set_baud_rate(config.uart_baud_rate);
+    uart_set_baud_rate(config.serial_speed);
     uart_outb(UART_LCR, 0x03); /* 8N1 */
     uart_set_mcr(1);
 
