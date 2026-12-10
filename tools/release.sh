@@ -24,5 +24,7 @@ fi
 mkdir -p build/NEONTERM
 cp -r NEONTERM.EXE NEONTERM.INI licenses build/NEONTERM/
 (cd build && zip -rkX ../NEONTERM.ZIP NEONTERM)
+cp serve.sh build/NEONTERM/
+(cd build && zip -X ../NEONTERM.ZIP NEONTERM/serve.sh)
 
 echo "Created NEONTERM.ZIP"
