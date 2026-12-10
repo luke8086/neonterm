@@ -100,6 +100,7 @@ typedef struct {
     uint8_t bg_color;
     uint8_t (*colors)[3];
     const char *log_path;
+    const char *exit_shortcut;
 } config_st;
 
 extern config_st config;
@@ -153,6 +154,7 @@ void uart_write(const char *, size_t);
 
 void util_abort(const char *, ...);
 void *util_calloc(size_t, size_t);
+char *util_strdup(const char *);
 void util_debug(const char *, ...);
 void util_idle(void);
 int util_xdigit_to_int(int);

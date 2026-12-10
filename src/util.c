@@ -40,6 +40,18 @@ util_calloc(size_t count, size_t size)
     return ptr;
 }
 
+char *
+util_strdup(const char *s)
+{
+    char *ptr = strdup(s);
+
+    if (!ptr) {
+        util_abort("Out of memory\n");
+    }
+
+    return ptr;
+}
+
 void
 util_debug(const char *fmt, ...)
 {

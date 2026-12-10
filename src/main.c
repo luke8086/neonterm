@@ -6,7 +6,9 @@
  */
 
 #include <signal.h>
+#include <stdarg.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "./common.h"
@@ -25,16 +27,6 @@ enum {
 enum {
     CELL_INVALID = 0xFFFF,
 };
-
-static const char welcome_msg[] =
-    "Welcome to NeonTerm!\r\n"
-    "\r\n"
-    "After connecting to the host, remember to:\r\n"
-    "- Set: TERM=xterm-256color\r\n"
-    "- Run: stty rows 34 cols 80\r\n"
-    "\r\n"
-    "In case of any issues, check the Q/A on luke8086.dev/neonterm\r\n"
-    "\r\n";
 
 static vt_cell_st *cells;
 
@@ -198,6 +190,48 @@ on_start_draw(void)
 }
 
 static void
+term_printf(vt_term_st *vt_term, const char *fmt, ...)
+{
+    char buf[512];
+    int len;
+    va_list va;
+
+    va_start(va, fmt);
+    len = vsnprintf(buf, sizeof(buf), fmt, va);
+    va_end(va);
+
+    if (len < 0) {
+        return;
+    }
+
+    if (len >= (int)sizeof(buf)) {
+        len = (int)sizeof(buf) - 1;
+    }
+
+    vt_write(vt_term, buf, len);
+}
+
+static void
+term_print_welcome(vt_term_st *vt_term)
+{
+    term_printf(vt_term, "%s",
+        "Welcome to NeonTerm!\r\n"
+        "\r\n"
+        "After connecting to the host, remember to:\r\n"
+        "- Set: TERM=xterm-256color\r\n"
+        "- Run: stty rows 34 cols 80\r\n"
+        "\r\n");
+
+    if (config.exit_shortcut) {
+        term_printf(vt_term, "To exit, press: %s\r\n\r\n", config.exit_shortcut);
+    }
+
+    term_printf(vt_term, "%s",
+        "In case of any issues, check the Q/A on luke8086.dev/neonterm\r\n"
+        "\r\n");
+}
+
+static void
 draw(vt_term_st *vt_term)
 {
     if (term_needs_redraw) {
@@ -254,7 +288,7 @@ main(int argc, char *argv[])
     vt_config.scroll = on_scroll;
 
     vt_term = vt_init(&vt_config);
-    vt_write(vt_term, welcome_msg, (int)sizeof(welcome_msg) - 1);
+    term_print_welcome(vt_term);
     draw(vt_term);
 
     for (;;) {

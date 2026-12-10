@@ -121,6 +121,20 @@ config_parse_color_key(const char *key)
 }
 
 static int
+config_parse_shortcut(const char *key, const char *value)
+{
+    if (!kbd_parse_shortcut(key, value)) {
+        return 0;
+    }
+
+    if (strcmp(value, "exit") == 0 && config.exit_shortcut == NULL) {
+        config.exit_shortcut = util_strdup(key);
+    }
+
+    return 1;
+}
+
+static int
 config_handle(void *user, const char *section, const char *name, const char *value)
 {
     int color_index;
@@ -146,7 +160,7 @@ config_handle(void *user, const char *section, const char *name, const char *val
     }
 
     if (stricmp(section, "keymap") == 0) {
-        return kbd_parse_shortcut(name, value);
+        return config_parse_shortcut(name, value);
     }
 
     util_debug("config: Unknown setting [%s] %s\n", section, name);
