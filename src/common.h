@@ -97,6 +97,7 @@ typedef struct {
     int show_welcome;
     int debug_log;
 
+    uint8_t serial_port;
     uint32_t serial_speed;
 
     uint8_t fg_color;

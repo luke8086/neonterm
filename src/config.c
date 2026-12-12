@@ -39,6 +39,7 @@ static void
 config_set_defaults(void)
 {
     config.show_welcome = 1;
+    config.serial_port = 0;
     config.serial_speed = 115200L;
     config.fg_color = 7;
     config.bg_color = 0;
@@ -59,6 +60,18 @@ config_parse_bool(const char *value, int *result)
     }
 
     return 0;
+}
+
+static int
+config_parse_serial_port(const char *value, uint8_t *port)
+{
+    if (strnicmp(value, "COM", 3) != 0 || value[3] < '1' || value[3] > '4' || value[4] != '\0') {
+        return 0;
+    }
+
+    *port = (uint8_t)(value[3] - '1');
+
+    return 1;
 }
 
 static int
@@ -164,6 +177,10 @@ config_handle(void *user, const char *section, const char *name, const char *val
 
     if (stricmp(section, "general") == 0 && stricmp(name, "debug_log") == 0) {
         return config_parse_bool(value, &config.debug_log);
+    }
+
+    if (stricmp(section, "serial") == 0 && stricmp(name, "port") == 0) {
+        return config_parse_serial_port(value, &config.serial_port);
     }
 
     if (stricmp(section, "serial") == 0 && stricmp(name, "speed") == 0) {

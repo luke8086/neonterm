@@ -24,6 +24,9 @@ if [ ! -f NEONTERM.EXE ]; then
     exit 1
 fi
 
+COM=$(sed -n 's/^port *= *COM\([1-4]\).*/\1/p' NEONTERM.INI | head -n 1)
+COM=${COM:-1}
+
 TERM=xterm-256color socat \
     "TCP-LISTEN:$PORT,bind=127.0.0.1,reuseaddr" \
     "SYSTEM:stty rows 34 cols 80; exec ${SHELL:-/bin/sh} -l,pty,setsid,ctty,stderr,sane" &
@@ -34,7 +37,7 @@ trap 'kill "$SOCAT_PID" 2> /dev/null || true' EXIT
 dosbox-x \
     -fastlaunch \
     -nopromptfolder \
-    -set "serial serial1=nullmodem server:127.0.0.1 port:$PORT transparent:1 usedtr:1" \
+    -set "serial serial$COM=nullmodem server:127.0.0.1 port:$PORT transparent:1 usedtr:1" \
     -set "cpu cycles=999999" \
     -set "dosbox quit warning=false" \
     -c "mount c ." \

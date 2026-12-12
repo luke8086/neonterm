@@ -11,10 +11,6 @@
 #include "./common.h"
 
 enum {
-    UART_COM1 = 0x3F8,
-    UART_BASE = UART_COM1,
-    UART_IRQ  = 4,
-
     UART_RBR  = 0, /* Receiver Buffer Register (read, DLAB=0) */
     UART_THR  = 0, /* Transmitter Holding Register (write, DLAB=0) */
     UART_DLL  = 0, /* Divisor Latch LSB (DLAB=1) */
@@ -42,7 +38,20 @@ enum {
     UART_BUF_LOW  = UART_BUF_SIZE * 1 / 4,
 };
 
+static const struct {
+    uint16_t base;
+    uint8_t irq;
+} uart_ports[4] = {
+    { 0x3F8, 4 },
+    { 0x2F8, 3 },
+    { 0x3E8, 4 },
+    { 0x2E8, 3 },
+};
+
 uint8_t uart_has_fifo;
+
+static uint16_t uart_base;
+static uint8_t uart_irq;
 
 static volatile uint8_t uart_buf[UART_BUF_SIZE];
 static volatile uint16_t uart_buf_head;
@@ -60,13 +69,13 @@ static void (interrupt far *uart_saved_isr)(void);
 static inline void
 uart_outb(uint8_t reg, uint8_t val)
 {
-    outp(UART_BASE + reg, val);
+    outp(uart_base + reg, val);
 }
 
 static inline uint8_t
 uart_inb(uint8_t reg)
 {
-    return (uint8_t)inp(UART_BASE + reg);
+    return (uint8_t)inp(uart_base + reg);
 }
 
 static int
@@ -269,8 +278,8 @@ uart_deinit(void)
 
     uart_process();
     uart_outb(UART_MCR, 0x03); /* DTR + RTS */
-    outp(PIC1_DATA, (inp(PIC1_DATA) & ~(1 << UART_IRQ)) | (uart_saved_pic_mask & (1 << UART_IRQ)));
-    _dos_setvect(PIC1_OFFSET + UART_IRQ, uart_saved_isr);
+    outp(PIC1_DATA, (inp(PIC1_DATA) & ~(1 << uart_irq)) | (uart_saved_pic_mask & (1 << uart_irq)));
+    _dos_setvect(PIC1_OFFSET + uart_irq, uart_saved_isr);
 
     _enable();
 }
@@ -292,14 +301,17 @@ uart_set_fifo(void)
 void
 uart_init(void)
 {
+    uart_base = uart_ports[config.serial_port].base;
+    uart_irq = uart_ports[config.serial_port].irq;
+
     if (!uart_probe()) {
-        util_abort("No serial port found at COM1\n");
+        util_abort("No serial port found at COM%d\n", config.serial_port + 1);
     }
 
     uart_outb(UART_IER, 0x00);
 
-    uart_saved_isr = _dos_getvect(PIC1_OFFSET + UART_IRQ);
-    _dos_setvect(PIC1_OFFSET + UART_IRQ, uart_handle_intr);
+    uart_saved_isr = _dos_getvect(PIC1_OFFSET + uart_irq);
+    _dos_setvect(PIC1_OFFSET + uart_irq, uart_handle_intr);
 
     uart_set_fifo();
 
@@ -311,7 +323,7 @@ uart_init(void)
     uart_outb(UART_IER, 0x01);
 
     uart_saved_pic_mask = (uint8_t)inp(PIC1_DATA);
-    outp(PIC1_DATA, uart_saved_pic_mask & ~(1 << UART_IRQ));
+    outp(PIC1_DATA, uart_saved_pic_mask & ~(1 << uart_irq));
 
     atexit(uart_deinit);
 }
