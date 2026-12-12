@@ -148,6 +148,8 @@ int rune_width(vt_rune_t);
 
 /* uart.c */
 
+extern uint8_t uart_has_fifo;
+
 void uart_init(void);
 int uart_pending(void);
 int uart_read(char *, int);

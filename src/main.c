@@ -225,6 +225,12 @@ term_print_welcome(vt_term_st *vt_term)
     term_printf(vt_term, "%s",
         "In case of any issues, check the Q/A on luke8086.dev/neonterm\r\n"
         "\r\n");
+
+    if (!uart_has_fifo) {
+        term_printf(vt_term, "%s",
+            "Warning: FIFO unavailable in your serial port, see Q/A\r\n"
+            "\r\n");
+    }
 }
 
 static void

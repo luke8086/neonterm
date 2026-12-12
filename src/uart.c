@@ -42,6 +42,8 @@ enum {
     UART_BUF_LOW  = UART_BUF_SIZE * 1 / 4,
 };
 
+uint8_t uart_has_fifo;
+
 static volatile uint8_t uart_buf[UART_BUF_SIZE];
 static volatile uint16_t uart_buf_head;
 static volatile uint16_t uart_buf_tail;
@@ -280,7 +282,9 @@ uart_set_fifo(void)
     uart_outb(UART_FCR, 0x87);
 
     /* Confirm that it's both enabled and usable, otherwise turn it off */
-    if ((uart_inb(UART_IIR) & 0xC0) != 0xC0) {
+    uart_has_fifo = (uart_inb(UART_IIR) & 0xC0) == 0xC0;
+
+    if (!uart_has_fifo) {
         uart_outb(UART_FCR, 0x00);
     }
 }
