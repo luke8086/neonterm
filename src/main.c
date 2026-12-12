@@ -287,6 +287,7 @@ main(int argc, char *argv[])
     vt_config.draw_cursor = on_draw_cursor;
     vt_config.draw_line = on_draw_line;
     vt_config.finish_draw = on_finish_draw;
+    vt_config.nearest_color = colors_nearest;
     vt_config.set_cursor = on_set_cursor;
     vt_config.set_mode = on_set_mode;
     vt_config.start_draw = on_start_draw;

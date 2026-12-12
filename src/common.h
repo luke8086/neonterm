@@ -90,6 +90,7 @@ uint16_t bios_get_ticks(void);
 extern uint8_t colors_table[256];
 void colors_init(void);
 void colors_get(const vt_cell_st *, unsigned int, uint8_t *, uint8_t *);
+int colors_nearest(const uint8_t *);
 
 /* config.c */
 

@@ -61,6 +61,7 @@ typedef struct {
     void (*draw_cursor)(int, int, vt_cell_st, int, int, vt_cell_st);
     void (*draw_line)(vt_cell_st *, int, int, int);
     void (*finish_draw)(void);
+    int (*nearest_color)(const uint8_t *);
     int (*set_cursor)(int);
     void (*set_mode)(int, unsigned int);
     int (*start_draw)(void);

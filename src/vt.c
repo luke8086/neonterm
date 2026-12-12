@@ -709,16 +709,28 @@ static int
 tdefcolor(vt_term_st *term, const int *attr, int *npar, int l)
 {
     int idx = -1;
+    int r, g, b;
+    uint8_t rgb[3];
 
     switch (attr[*npar + 1]) {
-    case 2: /* direct color in RGB space, unsupported */
+    case 2: /* direct color in RGB space */
         if (*npar + 4 >= l) {
             term->config.debug("vt: Missing parameters in SGR %d\n",
                 attr[*npar]);
             break;
         }
-        /* eat up the "r;g;b" parameters */
+        r = attr[*npar + 2];
+        g = attr[*npar + 3];
+        b = attr[*npar + 4];
         *npar += 4;
+        if (!BETWEEN(r, 0, 255) || !BETWEEN(g, 0, 255) || !BETWEEN(b, 0, 255)) {
+            term->config.debug("vt: Bad SGR RGB colour (%d,%d,%d)\n", r, g, b);
+        } else {
+            rgb[0] = r;
+            rgb[1] = g;
+            rgb[2] = b;
+            idx = term->config.nearest_color(rgb);
+        }
         break;
     case 5: /* indexed color */
         if (*npar + 2 >= l) {

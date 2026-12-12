@@ -272,7 +272,7 @@ colors_dist(const uint8_t rgb1[3], const uint8_t rgb2[3])
     return dist;
 }
 
-static uint8_t
+int
 colors_nearest(const uint8_t rgb[3])
 {
     uint32_t dist, best_dist = 0xFFFFFFFFUL;
@@ -287,7 +287,7 @@ colors_nearest(const uint8_t rgb[3])
         }
     }
 
-    return colors_table[best];
+    return best;
 }
 
 void
@@ -321,6 +321,6 @@ colors_init(void)
     }
 
     for (i = 0; i < 240; ++i) {
-        colors_table[16 + i] = colors_nearest(colors_xterm_palette[i]);
+        colors_table[16 + i] = colors_table[colors_nearest(colors_xterm_palette[i])];
     }
 }
