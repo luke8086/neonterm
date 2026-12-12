@@ -38,10 +38,27 @@ static uint8_t config_colors[16][3] = {
 static void
 config_set_defaults(void)
 {
+    config.show_welcome = 1;
     config.serial_speed = 115200L;
     config.fg_color = 7;
     config.bg_color = 0;
     config.colors = config_colors;
+}
+
+static int
+config_parse_bool(const char *value, int *result)
+{
+    if (stricmp(value, "on") == 0) {
+        *result = 1;
+        return 1;
+    }
+
+    if (stricmp(value, "off") == 0) {
+        *result = 0;
+        return 1;
+    }
+
+    return 0;
 }
 
 static int
@@ -140,6 +157,10 @@ config_handle(void *user, const char *section, const char *name, const char *val
     int color_index;
 
     (void)user;
+
+    if (stricmp(section, "general") == 0 && stricmp(name, "show_welcome") == 0) {
+        return config_parse_bool(value, &config.show_welcome);
+    }
 
     if (stricmp(section, "serial") == 0 && stricmp(name, "speed") == 0) {
         return config_parse_serial_speed(value, &config.serial_speed);

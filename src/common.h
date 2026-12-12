@@ -94,6 +94,8 @@ void colors_get(const vt_cell_st *, unsigned int, uint8_t *, uint8_t *);
 /* config.c */
 
 typedef struct {
+    int show_welcome;
+
     uint32_t serial_speed;
 
     uint8_t fg_color;

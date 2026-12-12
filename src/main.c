@@ -287,7 +287,11 @@ main(int argc, char *argv[])
     vt_config.scroll = on_scroll;
 
     vt_term = vt_init(&vt_config);
-    term_print_welcome(vt_term);
+
+    if (config.show_welcome) {
+        term_print_welcome(vt_term);
+    }
+
     draw(vt_term);
 
     for (;;) {
