@@ -162,6 +162,10 @@ config_handle(void *user, const char *section, const char *name, const char *val
         return config_parse_bool(value, &config.show_welcome);
     }
 
+    if (stricmp(section, "general") == 0 && stricmp(name, "debug_log") == 0) {
+        return config_parse_bool(value, &config.debug_log);
+    }
+
     if (stricmp(section, "serial") == 0 && stricmp(name, "speed") == 0) {
         return config_parse_serial_speed(value, &config.serial_speed);
     }

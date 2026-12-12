@@ -59,6 +59,10 @@ util_debug(const char *fmt, ...)
     static int failed = 0;
     va_list ap;
 
+    if (!config.debug_log) {
+        return;
+    }
+
     if (!f && !failed) {
         f = fopen(config.log_path ? config.log_path : "NEONTERM.LOG", "w");
 
