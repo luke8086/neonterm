@@ -22,15 +22,13 @@ enum {
     VGA_GC_MODE         = 0x05
 };
 
-enum {
-    VGA_PITCH = VGA_WIDTH / 8
-};
+int vga_width;
+int vga_height;
 
-/* Unused VGA memory */
-#define VGA_UNUSED_OFS ((uint16_t)VGA_PITCH * VGA_HEIGHT)
+static uint16_t vga_pitch;
 
-/* Bytes filled with bg colors for loading latches to draw glyphs */
-#define VGA_BG_COLORS_OFS VGA_UNUSED_OFS
+/* Bytes filled with bg colors for loading latches to draw glyphs, in unused VGA memory */
+static uint16_t vga_bg_colors_ofs;
 
 /* Dummy var to prevent Watcom from optimizing away memory reads */
 static volatile uint8_t vga_latch_sink;
@@ -66,7 +64,7 @@ vga_set_sr(uint8_t color)
 static void
 vga_init_bg_colors(void)
 {
-    uint8_t far *dst = MK_FP(0xA000, VGA_BG_COLORS_OFS);
+    uint8_t far *dst = MK_FP(0xA000, vga_bg_colors_ofs);
     int plane, color;
 
     for (plane = 0; plane < 4; ++plane) {
@@ -84,6 +82,13 @@ void
 vga_init(void)
 {
     vga_set_mode(0x12);
+
+    vga_width = 640;
+    vga_height = 480;
+    vga_pitch = vga_width / 8;
+
+    vga_bg_colors_ofs = vga_pitch * vga_height;
+
     vga_init_bg_colors();
     vga_set_write_mode(0x03);
 }
@@ -116,8 +121,9 @@ void
 vga_draw_glyph(int x, int y, int width, const uint8_t far *glyph,
     uint8_t fg, uint8_t bg, int underline)
 {
-    const uint8_t far *bg_byte = MK_FP(0xA000, VGA_BG_COLORS_OFS + bg);
-    uint8_t far *dst = MK_FP(0xA000, (uint16_t)y * VGA_PITCH + x / 8);
+    uint16_t pitch = vga_pitch;
+    const uint8_t far *bg_byte = MK_FP(0xA000, vga_bg_colors_ofs + bg);
+    uint8_t far *dst = MK_FP(0xA000, (uint16_t)y * pitch + x / 8);
     int glyph_rows = FONT_HEIGHT - underline;
     int row;
 
@@ -127,24 +133,24 @@ vga_draw_glyph(int x, int y, int width, const uint8_t far *glyph,
     if (width == 8) {
         for (row = 0; row < glyph_rows; ++row) {
             *dst = *glyph++;
-            dst += VGA_PITCH;
+            dst += pitch;
         }
 
         for (; row < FONT_HEIGHT; ++row) {
             *dst = 0xFF;
-            dst += VGA_PITCH;
+            dst += pitch;
         }
     } else {
         for (row = 0; row < glyph_rows; ++row) {
             dst[0] = *glyph++;
             dst[1] = *glyph++;
-            dst += VGA_PITCH;
+            dst += pitch;
         }
 
         for (; row < FONT_HEIGHT; ++row) {
             dst[0] = 0xFF;
             dst[1] = 0xFF;
-            dst += VGA_PITCH;
+            dst += pitch;
         }
     }
 }
@@ -152,9 +158,9 @@ vga_draw_glyph(int x, int y, int width, const uint8_t far *glyph,
 void
 vga_move_rows(int dst_y, int src_y, int rows)
 {
-    uint16_t dst_ofs = (uint16_t)dst_y * VGA_PITCH;
-    uint16_t src_ofs = (uint16_t)src_y * VGA_PITCH;
-    uint16_t len = (uint16_t)rows * VGA_PITCH;
+    uint16_t dst_ofs = (uint16_t)dst_y * vga_pitch;
+    uint16_t src_ofs = (uint16_t)src_y * vga_pitch;
+    uint16_t len = (uint16_t)rows * vga_pitch;
     uint8_t far *dst = MK_FP(0xA000, dst_ofs);
     const uint8_t far *src = MK_FP(0xA000, src_ofs);
     uint16_t chunk;

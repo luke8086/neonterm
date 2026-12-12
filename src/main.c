@@ -14,11 +14,6 @@
 #include "./common.h"
 
 enum {
-    TERM_COLS = VGA_WIDTH / FONT_WIDTH,
-    TERM_ROWS = VGA_HEIGHT / FONT_HEIGHT,
-};
-
-enum {
     CURSOR_NONE,
     CURSOR_BLOCK,
     CURSOR_UNDERLINE,
@@ -28,8 +23,9 @@ enum {
     CELL_INVALID = 0xFFFF,
 };
 
-static vt_cell_st *cells;
-
+static int term_cols;
+static int term_rows;
+static vt_cell_st *term_cells;
 static unsigned int term_modes;
 static int term_needs_redraw;
 static int term_cursor_style = CURSOR_BLOCK;
@@ -90,8 +86,8 @@ invalidate_cells(void)
 {
     int i;
 
-    for (i = 0; i < TERM_ROWS * TERM_COLS; ++i) {
-        cells[i].mode = CELL_INVALID;
+    for (i = 0; i < term_rows * term_cols; ++i) {
+        term_cells[i].mode = CELL_INVALID;
     }
 }
 
@@ -112,20 +108,20 @@ on_draw_cursor(int cx, int cy, vt_cell_st g, int ox, int oy, vt_cell_st og)
     int style = (term_modes & VT_MODE_HIDE) ? CURSOR_NONE : term_cursor_style;
 
     draw_cell(ox, oy, &og, CURSOR_NONE);
-    cells[oy * TERM_COLS + ox] = og;
+    term_cells[oy * term_cols + ox] = og;
 
     draw_cell(cx, cy, &g, style);
-    cells[cy * TERM_COLS + cx] = g;
+    term_cells[cy * term_cols + cx] = g;
 
     if (style != CURSOR_NONE) {
-        cells[cy * TERM_COLS + cx].mode = CELL_INVALID;
+        term_cells[cy * term_cols + cx].mode = CELL_INVALID;
     }
 }
 
 static void
 on_draw_line(vt_cell_st *line, int x1, int y, int x2)
 {
-    vt_cell_st *shown = &cells[y * TERM_COLS];
+    vt_cell_st *shown = &term_cells[y * term_cols];
     int x;
 
     for (x = x1; x < x2; ++x) {
@@ -151,8 +147,8 @@ on_scroll(int top, int bot, int n)
     rows -= (n > 0) ? n : -n;
 
     vga_move_rows(dst * FONT_HEIGHT, src * FONT_HEIGHT, rows * FONT_HEIGHT);
-    memmove(&cells[dst * TERM_COLS], &cells[src * TERM_COLS],
-        (size_t)rows * TERM_COLS * sizeof(*cells));
+    memmove(&term_cells[dst * term_cols], &term_cells[src * term_cols],
+        (size_t)rows * term_cols * sizeof(*term_cells));
 }
 
 static int
@@ -214,13 +210,13 @@ term_printf(vt_term_st *vt_term, const char *fmt, ...)
 static void
 term_print_welcome(vt_term_st *vt_term)
 {
-    term_printf(vt_term, "%s",
+    term_printf(vt_term,
         "Welcome to NeonTerm!\r\n"
         "\r\n"
         "After connecting to the host, remember to:\r\n"
         "- Set: TERM=xterm-256color\r\n"
-        "- Run: stty rows 34 cols 80\r\n"
-        "\r\n");
+        "- Run: stty rows %d cols %d\r\n"
+        "\r\n", term_rows, term_cols);
 
     if (config.exit_shortcut) {
         term_printf(vt_term, "To exit, press: %s\r\n\r\n", config.exit_shortcut);
@@ -268,12 +264,15 @@ main(int argc, char *argv[])
     kbd_init();
     uart_init();
 
-    cells = util_calloc(TERM_ROWS * TERM_COLS, sizeof(*cells));
+    term_cols = vga_width / FONT_WIDTH;
+    term_rows = vga_height / FONT_HEIGHT;
+
+    term_cells = util_calloc(term_rows * term_cols, sizeof(*term_cells));
     invalidate_cells();
 
     memset(&vt_config, 0, sizeof(vt_config));
-    vt_config.col = TERM_COLS;
-    vt_config.row = TERM_ROWS;
+    vt_config.col = term_cols;
+    vt_config.row = term_rows;
     vt_config.abort = util_abort;
     vt_config.debug = util_debug;
     vt_config.wcwidth = rune_width;

@@ -161,10 +161,8 @@ int util_xdigit_to_int(int);
 
 /* vga.c */
 
-enum {
-    VGA_WIDTH  = 640,
-    VGA_HEIGHT = 480,
-};
+extern int vga_width;
+extern int vga_height;
 
 void vga_init(void);
 void vga_deinit(void);
