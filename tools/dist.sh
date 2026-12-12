@@ -3,12 +3,10 @@
 # Copyright (c) 2026 luke8086
 # Distributed under the terms of MIT License
 #
-# File: release.sh - Rebuild all and create NEONTERM.ZIP
+# File: dist.sh - Rebuild all and create NEONTERM.ZIP
 #
 
 set -eu
-
-TAG=latest-release
 
 cd "$(dirname "$0")/.."
 
