@@ -60,6 +60,9 @@ static volatile uint16_t uart_buf_tail;
 static volatile uint8_t uart_rts_set;
 static uint8_t uart_cts_available;
 
+static volatile uint16_t uart_overruns;
+static volatile uint16_t uart_dropped;
+
 static uint8_t uart_saved_pic_mask;
 static void (interrupt far *uart_saved_isr)(void);
 
@@ -96,10 +99,22 @@ uart_probe(void)
     return 1;
 }
 
+static uint8_t
+uart_read_lsr(void)
+{
+    uint8_t lsr = uart_inb(UART_LSR);
+
+    if (lsr & 0x02) {
+        ++uart_overruns;
+    }
+
+    return lsr;
+}
+
 static int
 uart_has_data(void)
 {
-    return uart_inb(UART_LSR) & 0x01;
+    return uart_read_lsr() & 0x01;
 }
 
 static uint8_t
@@ -121,7 +136,7 @@ uart_flush_data(void)
 static int
 uart_thr_empty(void)
 {
-    return uart_inb(UART_LSR) & 0x20;
+    return uart_read_lsr() & 0x20;
 }
 
 static int
@@ -183,10 +198,13 @@ uart_handle_data(uint8_t data)
     uint16_t uart_buf_next_head = (uart_buf_head + 1) % UART_BUF_SIZE;
 
     /* Drop the byte if the buffer is full */
-    if (uart_buf_next_head != uart_buf_tail) {
-        uart_buf[uart_buf_head] = data;
-        uart_buf_head = uart_buf_next_head;
+    if (uart_buf_next_head == uart_buf_tail) {
+        ++uart_dropped;
+        return;
     }
+
+    uart_buf[uart_buf_head] = data;
+    uart_buf_head = uart_buf_next_head;
 }
 
 static void
@@ -224,7 +242,7 @@ uart_process(void)
 
         /* Receiver line status */
         case 0x06:
-            (void)uart_inb(UART_LSR);
+            (void)uart_read_lsr();
             break;
 
         /* Character timeout */
@@ -320,6 +338,7 @@ uart_init(void)
     uart_set_mcr(1);
 
     uart_flush_data();
+    uart_overruns = 0;
     uart_outb(UART_IER, 0x01);
 
     uart_saved_pic_mask = (uint8_t)inp(PIC1_DATA);
@@ -332,6 +351,42 @@ int
 uart_pending(void)
 {
     return uart_buf_head != uart_buf_tail;
+}
+
+static void
+uart_log_missed_data(void)
+{
+    static uint16_t logged_overruns;
+    static uint16_t logged_dropped;
+    static uint16_t logged_at;
+    uint16_t overruns = uart_overruns;
+    uint16_t dropped = uart_dropped;
+    uint16_t now;
+
+    if (overruns == logged_overruns && dropped == logged_dropped) {
+        return;
+    }
+
+    now = bios_get_ticks();
+
+    if ((uint16_t)(now - logged_at) < 100) {
+        /* Don't log too often */
+        return;
+    }
+
+    if (overruns != logged_overruns) {
+        util_debug("uart: Missed data: %u overruns (port not read in time)\n",
+            overruns - logged_overruns);
+    }
+
+    if (dropped != logged_dropped) {
+        util_debug("uart: Missed data: %u bytes dropped (buffer full)\n",
+            dropped - logged_dropped);
+    }
+
+    logged_overruns = overruns;
+    logged_dropped = dropped;
+    logged_at = now;
 }
 
 int
@@ -353,6 +408,10 @@ uart_read(char *buf, int n)
 
     if (!uart_rts_set && uart_buf_used() < UART_BUF_LOW) {
         uart_set_mcr(1);
+    }
+
+    if (config.debug_log) {
+        uart_log_missed_data();
     }
 
     return i;
