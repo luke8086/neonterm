@@ -1,5 +1,27 @@
 # NeonTerm
 
+NeonTerm is a serial terminal emulator for DOS, with support for Unicode.
+
+You can find more information on its [website](https://luke8086.dev/neonterm).
+
+<img src="https://luke8086.dev/neonterm/images/neonterm-t3200sx-tickrs-nobg.webp" width="300">
+
+## Building
+
+Install `dosbox-x` and run:
+
+```bash
+./tools/build.sh
+```
+
+## Testing
+
+Install `socat` and run:
+
+```bash
+./tools/run.sh
+```
+
 ## Attributions
 
 - Terminal emulation in [src/vt.c](src/vt.c) has been derived from
