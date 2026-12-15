@@ -787,6 +787,7 @@ tsetattr(vt_term_st *term, const int *attr, int l)
             term->c.attr.mode |= VT_ATTR_ITALIC;
             break;
         case 4:
+        case 21: /* double underline */
             term->c.attr.mode |= VT_ATTR_UNDERLINE;
             break;
         case 5: /* slow blink, unsupported */
