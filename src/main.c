@@ -47,6 +47,10 @@ draw_cell(int x, int y, const vt_cell_st *cell, int cursor_style)
 
     colors_get(cell, term_modes, &fg, &bg);
 
+    if (cell->mode & VT_ATTR_UNDERLINE) {
+        underline = 1;
+    }
+
     if (cursor_style == CURSOR_BLOCK) {
         tmp = fg;
         fg = bg;
