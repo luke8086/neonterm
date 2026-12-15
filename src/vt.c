@@ -919,7 +919,9 @@ tsetmode(vt_term_st *term, int priv, int set, const int *args, int narg)
             case 1004: /* 1004: send focus events to tty (IGNORED) */
             case 1005: /* 1005: UTF-8 mouse mode (IGNORED) */
             case 1006: /* 1006: extended reporting mode (IGNORED) */
+            case 1007: /* 1007: alternate scroll mode (IGNORED) */
             case 1015: /* 1015: urxvt mangled mouse mode (IGNORED) */
+            case 1016: /* 1016: SGR-Pixels mouse mode (IGNORED) */
                 break;
             case 1034: /* 1034: enable 8-bit mode for keyboard input (IGNORED) */
                 break;
@@ -944,6 +946,12 @@ tsetmode(vt_term_st *term, int priv, int set, const int *args, int narg)
             case 2004: /* 2004: bracketed paste mode (IGNORED) */
                 break;
             case 2026: /* 2026: synchronized output (IGNORED) */
+            case 2027: /* 2027: grapheme clustering (IGNORED) */
+            case 2031: /* 2031: colour scheme notifications (IGNORED) */
+            case 2048: /* 2048: in-band resize notifications (IGNORED) */
+            case 5522: /* 5522: kitty clipboard paste events (IGNORED) */
+            case 7727: /* 7727: mintty application escape key (IGNORED) */
+            case 9001: /* 9001: win32-input-mode (IGNORED) */
                 break;
             default:
                 term->config.debug(
@@ -992,6 +1000,24 @@ csihandle(vt_term_st *term)
             return;
         case 'm': /* XTMODKEYS -- Set key modifier options (IGNORED) */
         case 'q': /* XTVERSION -- Report version (IGNORED) */
+        case 'u': /* kitty keyboard -- Push flags (IGNORED) */
+            return;
+        }
+        goto unknown;
+    }
+
+    if (term->csi.priv == '<') {
+        switch (term->csi.mode[0]) {
+        case 'u': /* kitty keyboard -- Pop flags (IGNORED) */
+            return;
+        }
+        goto unknown;
+    }
+
+    if (term->csi.priv == '=') {
+        switch (term->csi.mode[0]) {
+        case 'c': /* DA3 -- Tertiary Device Attributes (IGNORED) */
+        case 'u': /* kitty keyboard -- Set flags (IGNORED) */
             return;
         }
         goto unknown;
@@ -1007,7 +1033,22 @@ csihandle(vt_term_st *term)
             return;
         case 'S': /* XTSMGRAPHICS (IGNORED) */
         case 'm': /* XTQMODKEYS -- Query key modifier options (IGNORED) */
+        case 's': /* XTSAVE -- Save DEC private modes (IGNORED) */
+        case 'r': /* XTRESTORE -- Restore DEC private modes (IGNORED) */
+        case 'u': /* kitty keyboard -- Query flags (IGNORED) */
             return;
+        case 'n': /* DSR -- Device Status Report */
+            if (term->csi.arg[0] == 996) {
+                /* colour scheme query (IGNORED) */
+                return;
+            }
+            break;
+        case '$':
+            if (term->csi.mode[1] == 'p') {
+                /* DECRQM -- Request mode (IGNORED) */
+                return;
+            }
+            break;
         }
         goto unknown;
     }
@@ -1182,6 +1223,9 @@ csihandle(vt_term_st *term)
         return;
     case 't': /* XTWINOPS -- Window manipulation */
         switch (term->csi.arg[0]) {
+        case 14: /* report text area size in pixels (IGNORED) */
+        case 16: /* report character cell size in pixels (IGNORED) */
+        case 18: /* report text area size in characters (IGNORED) */
         case 22: /* push title on stack (IGNORED) */
         case 23: /* pop title from stack (IGNORED) */
             return;
@@ -1195,6 +1239,12 @@ csihandle(vt_term_st *term)
         case 'q': /* DECSCUSR -- Set Cursor Style */
             if (term->config.set_cursor(term->csi.arg[0]))
                 break;
+            return;
+        }
+        break;
+    case '%':
+        if (term->csi.mode[1] == 'm') {
+            /* vim's compatibility probe (IGNORED) */
             return;
         }
         break;
@@ -1263,6 +1313,12 @@ strhandle(vt_term_st *term)
         case 9: /* notification, progress (IGNORED) */
         case 133: /* shell prompt and command marks (IGNORED) */
         case 3008: /* systemd hierarchical context (IGNORED) */
+        case 8: /* hyperlink (IGNORED) */
+        case 22: /* mouse pointer shape (IGNORED) */
+        case 72: /* kitty drag and drop (IGNORED) */
+        case 777: /* rxvt notification (IGNORED) */
+        case 1337: /* iTerm2 commands (IGNORED) */
+        case 7501: /* Claude Code probe (IGNORED) */
             return;
         }
         break;
