@@ -1392,7 +1392,7 @@ tdeftran(vt_term_st *term, char ascii)
     static int vcs[] = {CS_GRAPHIC0, CS_USA};
     char *p;
 
-    if ((p = strchr(cs, ascii)) == NULL) {
+    if (ascii == '\0' || (p = strchr(cs, ascii)) == NULL) {
         term->config.debug("vt: Unknown charset ESC %c %c\n",
             "()*+"[term->icharset], ascii);
     } else {
