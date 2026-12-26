@@ -137,6 +137,23 @@ void font_init(void);
 
 /* kbd.c */
 
+enum {
+    SC_ESC       = 0x01,
+    SC_2         = 0x03,
+    SC_BACKSPACE = 0x0e,
+    SC_TAB       = 0x0f,
+    SC_ENTER     = 0x1c,
+    SC_KP_STAR   = 0x37,
+    SC_SPACE     = 0x39,
+    SC_HOME      = 0x47,
+    SC_UP        = 0x48,
+    SC_KP_MINUS  = 0x4a,
+    SC_KP_PLUS   = 0x4e,
+    SC_END       = 0x4f,
+    SC_DOWN      = 0x50,
+    SC_E0        = 0xe0  /* Extended key, identified by ASCII code */
+};
+
 extern int kbd_requested_quit;
 
 void kbd_init(void);
