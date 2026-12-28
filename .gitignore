@@ -3,6 +3,8 @@
 /NEONTERM.EXE
 /NEONTERM.ZIP
 /tmp/*
+__pycache__/
 neonterm.log
 NEONTERM.LOG
-__pycache__/
+recntsym.dat
+RECNTSYM.DAT

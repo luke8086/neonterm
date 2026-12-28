@@ -6,6 +6,7 @@
  */
 
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "./common.h"
@@ -17,6 +18,7 @@ enum {
 };
 
 enum {
+    OSD_MENU_ITEM_RECENT,
     OSD_MENU_ITEM_EMOJI,
     OSD_MENU_ITEM_SYMBOLS,
     OSD_MENU_ITEM_EXIT,
@@ -24,16 +26,19 @@ enum {
 };
 
 enum {
+    OSD_LIST_RECENT,
     OSD_LIST_EMOJI,
     OSD_LIST_SYMBOLS
 };
 
 enum {
     OSD_MENU_WIDTH = 26,
-    OSD_GRID_WIDTH = 53
+    OSD_GRID_WIDTH = 53,
+    OSD_RECENT_MAX = 32
 };
 
 static const char *const osd_menu_labels[OSD_MENU_ITEM_COUNT] = {
+    "Enter recent",
     "Enter emoji",
     "Enter symbol",
     "Exit to DOS"
@@ -59,6 +64,8 @@ static int osd_grid_item_width;
 static int osd_grid_cols;
 static int osd_grid_rows;
 
+static vt_rune_t osd_recent[OSD_RECENT_MAX];
+static int osd_recent_count;
 static vt_rune_t *osd_emoji;
 static int osd_emoji_count;
 static vt_rune_t *osd_symbols;
@@ -204,6 +211,9 @@ osd_menu_handle_key(uint16_t key)
         osd_close();
     } else if (ascii == '\r' || ascii == ' ') {
         switch (osd_menu_selected) {
+        case OSD_MENU_ITEM_RECENT:
+            osd_grid_open(OSD_LIST_RECENT);
+            break;
         case OSD_MENU_ITEM_EMOJI:
             osd_grid_open(OSD_LIST_EMOJI);
             break;
@@ -225,18 +235,105 @@ osd_menu_open(void)
 }
 
 static void
+osd_recent_load(void)
+{
+    FILE *f = fopen(config.recent_path, "rb");
+    char buf[OSD_RECENT_MAX * 4];
+    size_t len, pos, n;
+    vt_rune_t u;
+
+    if (!f) {
+        return;
+    }
+
+    len = fread(buf, 1, sizeof(buf), f);
+    fclose(f);
+
+    for (pos = 0; pos < len && osd_recent_count < OSD_RECENT_MAX; pos += n) {
+        if ((n = vt_utf8_decode(buf + pos, &u, len - pos)) == 0) {
+            break;
+        }
+
+        if (u >= 0x20) {
+            osd_recent[osd_recent_count++] = u;
+        }
+    }
+}
+
+static void
+osd_recent_save(void)
+{
+    FILE *f = fopen(config.recent_path, "wb");
+    char seq[4];
+    int i;
+
+    if (!f) {
+        util_debug("osd: Cannot write %s\n", config.recent_path);
+        return;
+    }
+
+    for (i = 0; i < osd_recent_count; ++i) {
+        fwrite(seq, 1, vt_utf8_encode(osd_recent[i], seq), f);
+    }
+
+    fclose(f);
+}
+
+static void
+osd_recent_add(vt_rune_t u)
+{
+    int i;
+
+    for (i = 0; i < osd_recent_count && osd_recent[i] != u; ++i) {
+        /* skip */
+    }
+
+    if (i == osd_recent_count) {
+        if (osd_recent_count < OSD_RECENT_MAX) {
+            ++osd_recent_count;
+        } else {
+            i = osd_recent_count - 1;
+        }
+    }
+
+    memmove(&osd_recent[1], &osd_recent[0], i * sizeof(*osd_recent));
+    osd_recent[0] = u;
+
+    osd_recent_save();
+}
+
+static int
+osd_grid_rune_width(vt_rune_t u)
+{
+    if (osd_grid_list == OSD_LIST_EMOJI) {
+        return 2;
+    }
+
+    if (osd_grid_list == OSD_LIST_SYMBOLS) {
+        return 1;
+    }
+
+    return rune_width(u);
+}
+
+static void
 osd_grid_compose(void)
 {
     static const char *const titles[] = {
+        "NeonTerm > Enter recent",
         "NeonTerm > Enter emoji",
         "NeonTerm > Enter symbol"
     };
 
-    int width = (osd_grid_list == OSD_LIST_EMOJI) ? 2 : 1;
-    int r, c, i, x;
+    int r, c, i, w, x;
     uint16_t mode;
 
     osd_draw_frame(titles[osd_grid_list]);
+
+    if (osd_grid_count == 0) {
+        osd_puts(3, 2, "Nothing here yet", 0);
+        return;
+    }
 
     for (r = 0; r < osd_grid_rows; ++r) {
         for (c = 0; c < osd_grid_cols; ++c) {
@@ -247,9 +344,10 @@ osd_grid_compose(void)
             }
 
             x = 3 + c * osd_grid_item_width;
+            w = osd_grid_rune_width(osd_grid_items[i]);
             mode = (i == osd_grid_selected) ? VT_ATTR_REVERSE : 0;
             osd_fill(x, r + 2, osd_grid_item_width - 1, 1, ' ', mode);
-            osd_putc(x, r + 2, osd_grid_items[i], width, mode);
+            osd_putc(x, r + 2, osd_grid_items[i], w, mode);
         }
     }
 }
@@ -269,8 +367,13 @@ osd_grid_handle_key(vt_term_st *vt_term, uint16_t key)
         return;
     }
 
+    if (osd_grid_count == 0) {
+        return;
+    }
+
     if (ascii == '\r' || ascii == ' ') {
         osd_send(vt_term, osd_grid_items[sel]);
+        osd_recent_add(osd_grid_items[sel]);
         osd_close();
         return;
     }
@@ -307,7 +410,10 @@ osd_grid_open(int list)
     osd_grid_selected = 0;
     osd_grid_top = 0;
 
-    if (list == OSD_LIST_EMOJI) {
+    if (list == OSD_LIST_RECENT) {
+        osd_grid_items = osd_recent;
+        osd_grid_count = osd_recent_count;
+    } else if (list == OSD_LIST_EMOJI) {
         osd_grid_items = osd_emoji;
         osd_grid_count = osd_emoji_count;
     } else {
@@ -319,6 +425,10 @@ osd_grid_open(int list)
     osd_grid_cols = (OSD_GRID_WIDTH - 5) / osd_grid_item_width;
 
     rows = (osd_grid_count + osd_grid_cols - 1) / osd_grid_cols;
+
+    if (rows < 1) {
+        rows = 1;
+    }
 
     if (rows > osd_rows * 2 / 3 - 4) {
         rows = osd_rows * 2 / 3 - 4;
@@ -443,4 +553,5 @@ osd_init(int cols, int rows)
 
     osd_init_emoji();
     osd_init_symbols();
+    osd_recent_load();
 }

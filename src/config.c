@@ -224,6 +224,7 @@ void
 config_load(const char *exe_path)
 {
     static char log_path[_MAX_PATH];
+    static char recent_path[_MAX_PATH];
     char drive[_MAX_DRIVE];
     char dir[_MAX_DIR];
     char ini_path[_MAX_PATH];
@@ -235,6 +236,9 @@ config_load(const char *exe_path)
 
     _makepath(log_path, drive, dir, "NEONTERM.LOG", NULL);
     config.log_path = log_path;
+
+    _makepath(recent_path, drive, dir, "RECNTSYM.DAT", NULL);
+    config.recent_path = recent_path;
 
     _makepath(ini_path, drive, dir, "NEONTERM.INI", NULL);
 

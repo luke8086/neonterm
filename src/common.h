@@ -109,6 +109,7 @@ typedef struct {
     uint8_t osd_bg_color;
     uint8_t (*colors)[3];
     const char *log_path;
+    const char *recent_path;
     const char *exit_shortcut;
 } config_st;
 
