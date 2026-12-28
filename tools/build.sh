@@ -20,6 +20,8 @@ fi
 
 rm -f "$LOG_PATH" "$STATUS_PATH"
 
+echo "Building NeonTerm, please wait..." >&2
+
 timeout -s KILL 300 \
     dosbox-x \
         -silent \
