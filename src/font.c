@@ -142,6 +142,14 @@ font_find_glyph(vt_rune_t u, int bold)
 }
 
 int
+font_get_codes(int variant, const uint32_t far **codes)
+{
+    *codes = fonts[variant].codes;
+
+    return fonts[variant].count;
+}
+
+int
 font_has_glyph(vt_rune_t u)
 {
     int i;

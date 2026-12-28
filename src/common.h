@@ -136,6 +136,7 @@ enum {
 
 const uint8_t far *font_find_glyph_in_font(vt_rune_t, int);
 const uint8_t far *font_find_glyph(vt_rune_t, int);
+int font_get_codes(int, const uint32_t far **);
 int font_has_glyph(vt_rune_t);
 void font_init(void);
 
@@ -151,10 +152,14 @@ enum {
     SC_SPACE     = 0x39,
     SC_HOME      = 0x47,
     SC_UP        = 0x48,
+    SC_PGUP      = 0x49,
     SC_KP_MINUS  = 0x4a,
+    SC_LEFT      = 0x4b,
+    SC_RIGHT     = 0x4d,
     SC_KP_PLUS   = 0x4e,
     SC_END       = 0x4f,
     SC_DOWN      = 0x50,
+    SC_PGDN      = 0x51,
     SC_E0        = 0xe0  /* Extended key, identified by ASCII code */
 };
 
