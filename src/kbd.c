@@ -53,13 +53,7 @@ enum {
 };
 
 enum {
-    KBD_STATE_NORMAL,
-    KBD_STATE_UNICODE
-};
-
-enum {
     KBD_SHORTCUT_ACTION_EXIT,
-    KBD_SHORTCUT_ACTION_UNICODE_ENTRY,
     KBD_SHORTCUT_ACTION_OSD,
     KBD_SHORTCUT_ACTION_RUNE
 };
@@ -187,8 +181,6 @@ static const kbd_mod_name_st kbd_mod_names[] = {
 
 int kbd_requested_quit;
 
-static int kbd_state = KBD_STATE_NORMAL;
-static vt_rune_t kbd_unicode_code_entered;
 static kbd_shortcut_st kbd_shortcuts[64];
 static int kbd_shortcuts_count;
 
@@ -484,8 +476,6 @@ kbd_parse_shortcut(const char *key, const char *value)
 
     if (strcmp(value, "exit") == 0) {
         action = KBD_SHORTCUT_ACTION_EXIT;
-    } else if (strcmp(value, "unicode_entry") == 0) {
-        action = KBD_SHORTCUT_ACTION_UNICODE_ENTRY;
     } else if (strcmp(value, "osd") == 0) {
         action = KBD_SHORTCUT_ACTION_OSD;
     } else {
@@ -531,41 +521,10 @@ kbd_find_shortcut(uint8_t scan, uint16_t flags)
 }
 
 static void
-kbd_unicode_start(void)
-{
-    kbd_state = KBD_STATE_UNICODE;
-    kbd_unicode_code_entered = 0;
-}
-
-static void
-kbd_unicode_handle_key(vt_term_st *vt_term, uint8_t ascii)
-{
-    char seq[4];
-    vt_rune_t code = kbd_unicode_code_entered;
-    size_t n;
-
-    if (ascii < 0x80 && isxdigit(ascii)) {
-        if (code <= 0xFFFFFL) {
-            kbd_unicode_code_entered = (code << 4) | util_xdigit_to_int(ascii);
-        }
-
-        return;
-    }
-
-    if ((ascii == '\r' || ascii == ' ') && code != 0 && font_has_glyph(code)) {
-        n = vt_utf8_encode(code, seq);
-        vt_tty_write(vt_term, seq, n);
-    }
-
-    kbd_state = KBD_STATE_NORMAL;
-}
-
-static void
 kbd_handle_key(vt_term_st *vt_term, uint16_t key, uint16_t flags, unsigned int modes)
 {
     char seq[16];
     uint8_t scan = key >> 8;
-    uint8_t ascii = key & 0xff;
     const kbd_shortcut_st *shortcut = kbd_find_shortcut(scan, flags);
     int n;
 
@@ -574,18 +533,8 @@ kbd_handle_key(vt_term_st *vt_term, uint16_t key, uint16_t flags, unsigned int m
         return;
     }
 
-    if (kbd_state == KBD_STATE_UNICODE) {
-        kbd_unicode_handle_key(vt_term, ascii);
-        return;
-    }
-
     if (osd_is_open()) {
         osd_handle_key(vt_term, key);
-        return;
-    }
-
-    if (shortcut && shortcut->action == KBD_SHORTCUT_ACTION_UNICODE_ENTRY) {
-        kbd_unicode_start();
         return;
     }
 

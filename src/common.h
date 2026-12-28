@@ -214,7 +214,6 @@ void *util_calloc(size_t, size_t);
 char *util_strdup(const char *);
 void util_debug(const char *, ...);
 void util_idle(void);
-int util_xdigit_to_int(int);
 
 /* vga.c */
 

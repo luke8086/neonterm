@@ -5,7 +5,6 @@
  * File: util.c - Utility functions
  */
 
-#include <ctype.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdint.h>
@@ -95,10 +94,4 @@ util_idle(void)
     }
 
     cpu_sti_hlt();
-}
-
-int
-util_xdigit_to_int(int c)
-{
-    return isdigit(c) ? c - '0' : tolower(c) - 'a' + 10;
 }
