@@ -249,6 +249,31 @@ draw(vt_term_st *vt_term)
     }
 }
 
+static void
+draw_osd(vt_term_st *vt_term)
+{
+    osd_rect_st r;
+    const vt_cell_st *cell = osd_get_cells(&r);
+    int x, y;
+
+    if (osd_needs_draw == OSD_DRAW_SCREEN) {
+        term_needs_redraw = 1;
+        draw(vt_term);
+    }
+
+    osd_needs_draw = OSD_DRAW_NONE;
+
+    if (!osd_is_open()) {
+        return;
+    }
+
+    for (y = 0; y < r.h; ++y) {
+        for (x = 0; x < r.w; ++x) {
+            draw_cell(r.x + x, r.y + y, cell++, CURSOR_NONE);
+        }
+    }
+}
+
 int
 main(int argc, char *argv[])
 {
@@ -279,6 +304,8 @@ main(int argc, char *argv[])
 
     term_cells = util_calloc(term_rows * term_cols, sizeof(*term_cells));
     invalidate_cells();
+
+    osd_init(term_cols, term_rows);
 
     memset(&vt_config, 0, sizeof(vt_config));
     vt_config.col = term_cols;
@@ -320,7 +347,8 @@ main(int argc, char *argv[])
 
         now = bios_get_ticks();
 
-        if (needs_draw && (nread == 0 || (uint16_t)(now - drawn_at) >= 4)) {
+        if (needs_draw && !osd_is_open()
+                && (nread == 0 || (uint16_t)(now - drawn_at) >= 4)) {
             draw(vt_term);
             needs_draw = 0;
             drawn_at = bios_get_ticks();
@@ -328,11 +356,15 @@ main(int argc, char *argv[])
 
         kbd_process(vt_term, term_modes);
 
-        if (kbd_requested_quit) {
+        if (kbd_requested_quit || osd_requested_quit) {
             break;
         }
 
-        if (!needs_draw) {
+        if (osd_needs_draw) {
+            draw_osd(vt_term);
+        }
+
+        if (!needs_draw || osd_is_open()) {
             util_idle();
         }
     }

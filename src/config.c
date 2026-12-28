@@ -43,6 +43,8 @@ config_set_defaults(void)
     config.serial_speed = 115200L;
     config.fg_color = 7;
     config.bg_color = 0;
+    config.osd_fg_color = 15;
+    config.osd_bg_color = 4;
     config.colors = config_colors;
 }
 
@@ -194,6 +196,14 @@ config_handle(void *user, const char *section, const char *name, const char *val
 
         if (stricmp(name, "bg") == 0) {
             return config_parse_color_index(value, &config.bg_color);
+        }
+
+        if (stricmp(name, "osd_fg") == 0) {
+            return config_parse_color_index(value, &config.osd_fg_color);
+        }
+
+        if (stricmp(name, "osd_bg") == 0) {
+            return config_parse_color_index(value, &config.osd_bg_color);
         }
 
         if ((color_index = config_parse_color_key(name)) >= 0) {

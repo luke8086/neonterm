@@ -60,6 +60,7 @@ enum {
 enum {
     KBD_SHORTCUT_ACTION_EXIT,
     KBD_SHORTCUT_ACTION_UNICODE_ENTRY,
+    KBD_SHORTCUT_ACTION_OSD,
     KBD_SHORTCUT_ACTION_RUNE
 };
 
@@ -485,6 +486,8 @@ kbd_parse_shortcut(const char *key, const char *value)
         action = KBD_SHORTCUT_ACTION_EXIT;
     } else if (strcmp(value, "unicode_entry") == 0) {
         action = KBD_SHORTCUT_ACTION_UNICODE_ENTRY;
+    } else if (strcmp(value, "osd") == 0) {
+        action = KBD_SHORTCUT_ACTION_OSD;
     } else {
         len = strlen(value);
 
@@ -576,8 +579,18 @@ kbd_handle_key(vt_term_st *vt_term, uint16_t key, uint16_t flags, unsigned int m
         return;
     }
 
+    if (osd_is_open()) {
+        osd_handle_key(vt_term, key);
+        return;
+    }
+
     if (shortcut && shortcut->action == KBD_SHORTCUT_ACTION_UNICODE_ENTRY) {
         kbd_unicode_start();
+        return;
+    }
+
+    if (shortcut && shortcut->action == KBD_SHORTCUT_ACTION_OSD) {
+        osd_open();
         return;
     }
 

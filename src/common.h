@@ -11,6 +11,8 @@
 #include "./vt.h"
 
 #define COUNT_OF(a) (sizeof(a) / sizeof(a)[0])
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 #ifdef __DOS__
 
@@ -103,6 +105,8 @@ typedef struct {
 
     uint8_t fg_color;
     uint8_t bg_color;
+    uint8_t osd_fg_color;
+    uint8_t osd_bg_color;
     uint8_t (*colors)[3];
     const char *log_path;
     const char *exit_shortcut;
@@ -160,6 +164,30 @@ void kbd_init(void);
 int kbd_parse_shortcut(const char *, const char *);
 int kbd_pending(void);
 void kbd_process(vt_term_st *, unsigned int);
+
+/* osd.c */
+
+typedef struct {
+    int x;
+    int y;
+    int w;
+    int h;
+} osd_rect_st;
+
+enum {
+    OSD_DRAW_NONE,
+    OSD_DRAW_WINDOW,
+    OSD_DRAW_SCREEN
+};
+
+extern int osd_needs_draw;
+extern int osd_requested_quit;
+
+const vt_cell_st *osd_get_cells(osd_rect_st *);
+void osd_handle_key(vt_term_st *, uint16_t);
+void osd_open(void);
+int osd_is_open(void);
+void osd_init(int, int);
 
 /* rune.c */
 

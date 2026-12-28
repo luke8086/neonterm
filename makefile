@@ -8,6 +8,7 @@ OBJS = &
     build\config.obj &
     build\font.obj &
     build\kbd.obj &
+    build\osd.obj &
     build\rune.obj &
     build\uart.obj &
     build\util.obj &
@@ -28,6 +29,7 @@ build\colors.obj: src\colors.c src\common.h src\vt.h
 build\config.obj: src\config.c src\common.h src\vt.h vendor\inih\ini.h
 build\font.obj: src\font.c src\common.h src\vt.h vendor\terminus\ter-u14n.h vendor\terminus\ter-u14b.h vendor\mona\mona12em.h vendor\fixed\8x13.h vendor\unifont\unifont.h vendor\fixed\6x13.h vendor\fixed\6x12.h vendor\cozette\cozette.h
 build\kbd.obj: src\kbd.c src\common.h src\vt.h
+build\osd.obj: src\osd.c src\common.h src\vt.h
 build\rune.obj: src\rune.c src\common.h src\vt.h
 build\uart.obj: src\uart.c src\common.h src\vt.h
 	$(CC) $(CFLAGS) -zu -fo=$@ -fr=$^*.err $[@
